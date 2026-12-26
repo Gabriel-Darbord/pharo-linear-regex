@@ -56,11 +56,9 @@ LinearRegexCharacterSet class >> ranges: anArray [
 	"The array has the first and the last code point of each range. The ranges can come in any order, and overlap."
 
 	| pairs merged |
-	pairs := Array new: anArray size // 2.
-	1 to: pairs size do: [ :index | pairs at: index put: (anArray at: index * 2 - 1) -> (anArray at: index * 2) ].
-	pairs sort: [ :one :other | one key <= other key ].
+	pairs := (1 to: anArray size // 2) collect: [ :index | (anArray at: index * 2 - 1) -> (anArray at: index * 2) ].
 	merged := OrderedCollection new.
-	pairs do: [ :pair |
+	(pairs sorted: [ :one :other | one key <= other key ]) do: [ :pair |
 			(merged isNotEmpty and: [ pair key <= (merged last + 1) ])
 				ifTrue: [ merged at: merged size put: (merged last max: pair value) ]
 				ifFalse: [

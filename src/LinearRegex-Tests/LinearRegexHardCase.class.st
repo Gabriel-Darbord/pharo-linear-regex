@@ -105,7 +105,7 @@ LinearRegexHardCase class >> random: aNumber seed: anInteger [
 	^ cases
 ]
 
-{ #category : 'as yet unclassified' }
+{ #category : 'running' }
 LinearRegexHardCase >> microsecondsFor: aNumber [
 	"Answer how long the same work takes."
 

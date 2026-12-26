@@ -13,7 +13,7 @@ LinearRegexMatch >> inspectionGroups: aBuilder [
 						   ifTrue: [ '' ]
 						   ifFalse: [ (groupNames at: index) ifNil: [ '' ] ] ]);
 		  addColumn: (SpStringTableColumn title: 'Place' evaluated: [ :index | (self rangeOfGroup: index) ifNil: [ '' ] ifNotNil: [ :range | range first printString , ' to: ' , range last printString ] ]);
-		  addColumn: (SpStringTableColumn title: 'Text' evaluated: [ :index | (self group: index) ifNil: [ '' ] ifNotNil: [ :text | text printString ] ]);
+		  addColumn: (SpStringTableColumn title: 'Text' evaluated: [ :index | (self group: index) ifNil: [ '' ] ifNotNil: [ :found | found printString ] ]);
 		  items: (0 to: self groupCount) asArray;
 		  yourself
 ]
