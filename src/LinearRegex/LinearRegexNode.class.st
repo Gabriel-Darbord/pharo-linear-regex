@@ -54,6 +54,18 @@ LinearRegexNode >> isNullable [
 	^ isNullable ifNil: [ isNullable := self computeIsNullable ]
 ]
 
+{ #category : 'comparing' }
+LinearRegexNode >> means: aNode [
+	"Answer whether another node does the same, wherever it stands in its pattern."
+
+	"((LinearRegex on: '[abc]+') tree means: (LinearRegex on: '(?:[a-c])+') tree) >>> true"
+
+	^ self class = aNode class and: [
+		  self title = aNode title and: [
+			  self parts size = aNode parts size and: [
+				  (1 to: self parts size) allSatisfy: [ :index | (self parts at: index) means: (aNode parts at: index) ] ] ] ]
+]
+
 { #category : 'compiling' }
 LinearRegexNode >> mergedWith: aNode [
 	"Answer one node that does the same as this alternative of two, or nil if there is none."
@@ -74,6 +86,13 @@ LinearRegexNode >> parts [
 	^ #(  )
 ]
 
+{ #category : 'printing' }
+LinearRegexNode >> printOn: aStream [
+
+	super printOn: aStream.
+	aStream << '(' << self title << ')'
+]
+
 { #category : 'accessing' }
 LinearRegexNode >> start [
 	"My first place in the pattern."
@@ -86,4 +105,11 @@ LinearRegexNode >> stop [
 	"My last place in the pattern. It is before my start if I am empty."
 
 	^ stop
+]
+
+{ #category : 'printing' }
+LinearRegexNode >> title [
+	"Say in a few words what I do, without my parts."
+
+	^ self subclassResponsibility
 ]

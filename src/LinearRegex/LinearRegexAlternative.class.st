@@ -57,3 +57,9 @@ LinearRegexAlternative >> parts: anArray [
 
 	parts := anArray
 ]
+
+{ #category : 'printing' }
+LinearRegexAlternative >> title [
+
+	^ 'the first that leads to a match'
+]

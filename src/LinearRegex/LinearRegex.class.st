@@ -407,6 +407,16 @@ LinearRegex >> placesOn: aStream groups: aNumber do: aBlock [
 	finder do: [ :places | aBlock value: finder value: places ]
 ]
 
+{ #category : 'printing' }
+LinearRegex >> printOn: aStream [
+
+	super printOn: aStream.
+	aStream
+		nextPut: $(;
+		print: pattern;
+		nextPut: $)
+]
+
 { #category : 'accessing' }
 LinearRegex >> program [
 	"The instructions that the engine runs, for tools."

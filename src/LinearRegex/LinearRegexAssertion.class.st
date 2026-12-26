@@ -16,6 +16,18 @@ Class {
 	#tag : 'Syntax'
 }
 
+{ #category : 'printing' }
+LinearRegexAssertion class >> titles [
+
+	^ {
+		  (#beginOfText -> 'where the text begins').
+		  (#endOfText -> 'where the text ends').
+		  (#beginOfLine -> 'where a line begins').
+		  (#endOfLine -> 'where a line ends').
+		  (#wordBorder -> 'where a word begins or ends').
+		  (#noWordBorder -> 'where no word begins or ends') } asDictionary
+]
+
 { #category : 'compiling' }
 LinearRegexAssertion >> compileIn: aCompiler before: anInteger [
 
@@ -38,4 +50,10 @@ LinearRegexAssertion >> kind [
 LinearRegexAssertion >> kind: aSymbol [
 
 	kind := aSymbol
+]
+
+{ #category : 'printing' }
+LinearRegexAssertion >> title [
+
+	^ self class titles at: kind
 ]

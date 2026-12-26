@@ -101,6 +101,14 @@ LinearRegexRepetition >> connect: aLoop to: anInteger or: anotherInteger in: aCo
 		ifFalse: [ aCompiler connect: aLoop to: anotherInteger or: anInteger ]
 ]
 
+{ #category : 'private' }
+LinearRegexRepetition >> countOf: aNumber [
+
+	^ aNumber = 1
+		  ifTrue: [ '1 time' ]
+		  ifFalse: [ '{1} times' format: { aNumber } ]
+]
+
 { #category : 'compiling' }
 LinearRegexRepetition >> greatestCount [
 
@@ -163,4 +171,20 @@ LinearRegexRepetition >> part: aNode [
 LinearRegexRepetition >> parts [
 
 	^ { part }
+]
+
+{ #category : 'printing' }
+LinearRegexRepetition >> title [
+
+	| times |
+	times := maximum ifNil: [ '{1} or more' format: { (self countOf: minimum) } ] ifNotNil: [
+			         minimum = maximum
+				         ifTrue: [ ^ self countOf: minimum ]
+				         ifFalse: [
+						         '{1} to {2}' format: {
+								         minimum.
+								         (self countOf: maximum) } ] ].
+	^ times , (isGreedy
+		   ifTrue: [ ', as many as possible' ]
+		   ifFalse: [ ', as few as possible' ])
 ]

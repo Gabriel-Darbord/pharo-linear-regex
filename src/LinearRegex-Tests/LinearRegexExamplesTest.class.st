@@ -14,11 +14,20 @@ LinearRegexExamplesTest >> codeIn: aString [
 	^ parts select: [ :each | each beginsWith: 'smalltalk' ] thenCollect: [ :each | each allButFirst: 9 ]
 ]
 
+{ #category : 'accessing' }
+LinearRegexExamplesTest >> shippedClasses [
+
+	^ {
+		  LinearRegex.
+		  LinearRegexMigration.
+		  LinearRegexTryPresenter } flatCollect: [ :each | each package definedClasses asArray ]
+]
+
 { #category : 'tests' }
 LinearRegexExamplesTest >> testExamplesOfClasses [
 	"Each block of code in the comment of a class runs. Some show an error in a pattern."
 
-	LinearRegex package definedClasses , self class package definedClasses do: [ :class |
+	self shippedClasses , self class package definedClasses asArray do: [ :class |
 			(self codeIn: class comment) do: [ :code |
 					[ class compiler evaluate: code ]
 						on: LinearRegexSyntaxError
@@ -31,7 +40,7 @@ LinearRegexExamplesTest >> testExamplesOfMethods [
 
 	| count |
 	count := 0.
-	LinearRegex package definedClasses do: [ :class |
+	self shippedClasses do: [ :class |
 			class methods , class class methods do: [ :method |
 					method ast pharoDocCommentNodes do: [ :node |
 							| result |

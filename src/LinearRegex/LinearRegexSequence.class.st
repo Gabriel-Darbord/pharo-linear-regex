@@ -39,3 +39,11 @@ LinearRegexSequence >> parts: anArray [
 
 	parts := anArray
 ]
+
+{ #category : 'printing' }
+LinearRegexSequence >> title [
+
+	^ parts
+		  ifEmpty: [ 'nothing' ]
+		  ifNotEmpty: [ 'one after the other' ]
+]

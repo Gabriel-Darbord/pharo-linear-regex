@@ -74,3 +74,13 @@ LinearRegexGroup >> parts [
 
 	^ { part }
 ]
+
+{ #category : 'printing' }
+LinearRegexGroup >> title [
+
+	^ name
+		  ifNil: [ 'group {1}' format: { number } ]
+		  ifNotNil: [ 'group {1}, {2}' format: {
+					  number.
+					  name } ]
+]
