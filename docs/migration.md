@@ -32,6 +32,8 @@ The pattern does not mean the same here.
 
 If the tool cannot be sure, it says that the pattern is not the same. To find out whether the longest match can differ from the preferred one, it follows the automata of the pattern, and shows the shortest text where they differ. For a very large pattern it stops and says that it does not know.
 
+A translation uses the Unicode tables of this engine. They are newer than those of Pharo. So a few letters count here that Pharo does not know, or has in another category.
+
 ## What differs in the patterns
 
 **Which match wins.** Pharo's engine tries all ways and keeps the longest match. Here the first way that matches wins, as in Perl, Go and RE2. `a|ab` on `ab` gives `ab` there and `a` here. Write the longer alternative first, or make the pattern so that only one way matches.
@@ -52,6 +54,8 @@ If the tool cannot be sure, it says that the pattern is not the same. To find ou
 | `\e`: escape | `\x1B` |
 | `[[abc]d]`: a set in a set | the first `]` ends the set |
 | `[:alpha:]` with Unicode | the ASCII ones, as in POSIX |
+| `[:space:]` without the vertical tab | the same with it, as in POSIX. `\s` leaves it out in both |
+| `a{01}`, `a{,2}`: a number of times | plain text. Write `a{1}`, `a{0,2}` |
 
 **What there is only here.** Lazy repetition (`a*?`), groups with names, groups that remember nothing (`(?:a)`), flags (`(?i)`), `\p{…}`, `\A`, `\z`, `\Q…\E`. See [the syntax](syntax.md).
 

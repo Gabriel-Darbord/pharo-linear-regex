@@ -6,6 +6,9 @@ That gives two answers. The first place in the text where the beginning of the p
 I am open if a match may end anywhere, not only at the place where I started. Then one run over a text tells for every place whether a match begins there.
 
 The kernel of my states is a byte array with a bit for each instruction.
+
+My states remember the steps of that walk. A step can name all groups of the pattern, so it can be as large as the program. When my tables are full, I still work out each step, but remember no more of them until the next walk begins.
+
 "
 Class {
 	#name : 'LinearRegexBackwardAutomaton',
@@ -15,7 +18,8 @@ Class {
 		'predecessors',
 		'readers',
 		'matches',
-		'hasConditions'
+		'hasConditions',
+		'isLarge'
 	],
 	#category : 'LinearRegex-Matching',
 	#package : 'LinearRegex',
@@ -43,10 +47,8 @@ LinearRegexBackwardAutomaton >> addStepsTo: aState [
 	"A small program has room for all steps of a state. A large one would need too much memory, because most states know few of them."
 
 	| size |
-	size := hasConditions
-		        ifTrue: [ program size * 4 ]
-		        ifFalse: [ program size ].
-	size > 512 ifTrue: [ ^ aState steps: IdentityDictionary new ].
+	isLarge ifTrue: [ ^ aState steps: IdentityDictionary new ].
+	size := self stepKeyCount.
 	memory := memory + (size * 8).
 	^ aState steps: (Array new: size)
 ]
@@ -88,36 +90,41 @@ LinearRegexBackwardAutomaton >> computeFrom: aState with: aClass [
 
 { #category : 'walking' }
 LinearRegexBackwardAutomaton >> computeStepFrom: anInteger in: aState after: aKind [
+	"The slots are those on the way to the present instruction. When I go back to another way, I drop those that came after it. To copy them for each way would cost the square of their number."
 
-	| kernel bit |
+	| kernel bit slots |
 	kernel := aState kernel.
 	bit := aKind * 4 + aState kind + 1.
 	generation := generation + 1.
+	slots := OrderedCollection new.
+	self emptyStack.
 	stack
-		removeAll;
 		addLast: anInteger;
-		addLast: #(  ).
+		addLast: 0.
 	[ stack isEmpty ] whileFalse: [
-			| slots pc kind |
-			slots := stack removeLast.
+			| count pc kind |
+			count := stack removeLast.
 			pc := stack removeLast.
 			(visited at: pc) = generation ifFalse: [
 					visited at: pc put: generation.
 					steps := steps + 1.
+					[ slots size > count ] whileTrue: [ slots removeLast ].
 					kind := program kinds at: pc.
 					(self does: kernel include: pc) ifTrue: [
-						^ LinearRegexStep next: (kind == #match ifFalse: [ program nexts at: pc ]) slots: (slots ifEmpty: [ nil ]) ].
+							steps := steps + count.
+							^ LinearRegexStep
+								  next: (kind == #match ifFalse: [ program nexts at: pc ])
+								  slots: (slots ifNotEmpty: [ slots asArray ] ifEmpty: [ nil ]) ].
 					kind == #split ifTrue: [
 							stack
 								addLast: (program others at: pc);
-								addLast: slots ].
+								addLast: count ].
+					kind == #save ifTrue: [ slots addLast: (program arguments at: pc) ].
 					(kind == #split or: [ kind == #save or: [ kind == #condition and: [ ((program arguments at: pc) bitAt: bit) = 1 ] ] ])
 						ifTrue: [
 								stack
 									addLast: (program nexts at: pc);
-									addLast: (kind == #save
-											 ifTrue: [ slots copyWith: (program arguments at: pc) ]
-											 ifFalse: [ slots ]) ] ] ].
+									addLast: slots size ] ] ].
 	^ #none
 ]
 
@@ -125,6 +132,14 @@ LinearRegexBackwardAutomaton >> computeStepFrom: anInteger in: aState after: aKi
 LinearRegexBackwardAutomaton >> does: aKernel include: anInteger [
 
 	^ ((aKernel at: anInteger + 7 // 8) bitAnd: (1 bitShift: (anInteger bitAnd: 7))) ~= 0
+]
+
+{ #category : 'walking' }
+LinearRegexBackwardAutomaton >> keepStep: aStep at: anInteger in: aState [
+
+	aState steps ifNil: [ self addStepsTo: aState ].
+	memory := memory + (self sizeOfStep: aStep).
+	aState steps at: anInteger put: aStep
 ]
 
 { #category : 'private' }
@@ -144,7 +159,7 @@ LinearRegexBackwardAutomaton >> markBefore: aState kinds: aBit [
 	arguments := program arguments.
 	kernel := aState kernel.
 	generation := generation + 1.
-	stack removeAll.
+	self emptyStack.
 	kernel withIndexDo: [ :byte :index |
 			byte = 0 ifFalse: [
 				index * 8 - 7 to: (index * 8 min: program size) do: [ :each | (self does: kernel include: each) ifTrue: [ self mark: each ] ] ] ].
@@ -173,6 +188,7 @@ LinearRegexBackwardAutomaton >> setProgram: aProgram maximumMemory: aSize [
 	| kinds others indices |
 	super setProgram: aProgram maximumMemory: aSize.
 	hasConditions := aProgram hasConditions.
+	isLarge := self stepKeyCount > 512.
 	kinds := aProgram kinds.
 	others := aProgram others.
 	indices := (1 to: aProgram size) copyWithoutAll: {
@@ -191,6 +207,14 @@ LinearRegexBackwardAutomaton >> setProgram: aProgram maximumMemory: aSize [
 LinearRegexBackwardAutomaton >> sizeOfKernel: aByteArray [
 
 	^ aByteArray size
+]
+
+{ #category : 'walking' }
+LinearRegexBackwardAutomaton >> sizeOfStep: aStep [
+
+	^ 100 + ((aStep == #none or: [ aStep slots isNil ])
+		   ifTrue: [ 0 ]
+		   ifFalse: [ aStep slots size * 8 ])
 ]
 
 { #category : 'matching' }
@@ -269,16 +293,26 @@ LinearRegexBackwardAutomaton >> stateBefore: aClass [
 
 { #category : 'walking' }
 LinearRegexBackwardAutomaton >> stepFrom: anInteger in: aState after: aKind [
-	"Answer how the preferred way goes on from an instruction: the first one in the state that it leads to. Answer #none if there is none. The state remembers the answer."
+	"Answer how the preferred way goes on from an instruction: the first one in the state that it leads to. Answer #none if there is none. The state remembers the answer, unless my tables are full. A dictionary can grow while another process adds to it, so only an array is read without waiting."
 
 	| key |
 	key := hasConditions
 		       ifTrue: [ anInteger * 4 - 3 + aKind ]
 		       ifFalse: [ anInteger ].
-	^ ((aState steps ifNil: [ self addStepsTo: aState ]) at: key ifAbsent: nil) ifNil: [
-			  mutex critical: [
+	isLarge ifFalse: [ aState steps ifNotNil: [ :known | (known at: key) ifNotNil: [ :step | ^ step ] ] ].
+	^ mutex critical: [
+			  (aState steps ifNotNil: [ :known | known at: key ifAbsent: nil ]) ifNil: [
 					  | step |
 					  step := self computeStepFrom: anInteger in: aState after: aKind.
-					  memory := memory + 100.
-					  aState steps at: key put: step ] ]
+					  self isFull ifFalse: [ self keepStep: step at: key in: aState ].
+					  step ] ]
+]
+
+{ #category : 'walking' }
+LinearRegexBackwardAutomaton >> stepKeyCount [
+	"How many different steps a state can have. A condition also depends on the character before."
+
+	^ hasConditions
+		  ifTrue: [ program size * 4 ]
+		  ifFalse: [ program size ]
 ]

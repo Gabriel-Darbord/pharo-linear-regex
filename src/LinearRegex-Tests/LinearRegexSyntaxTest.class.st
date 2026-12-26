@@ -62,10 +62,13 @@ LinearRegexSyntaxTest >> testBeginAndEndOfText [
 
 { #category : 'tests - parts' }
 LinearRegexSyntaxTest >> testBraceThatIsNoRepetition [
+	"A zero before other digits begins no number, as in RE2 and Go."
 
 	self assert: 'a{,2}' in: 'a{,2}' finds: #( 'a{,2}' ).
 	self assert: 'a{x}' in: 'a{x}' finds: #( 'a{x}' ).
-	self assert: '{' in: '{' finds: #( '{' )
+	self assert: '{' in: '{' finds: #( '{' ).
+	#( 'a{01}' 'a{00}' 'a{1,02}' 'a{01,}' ) do: [ :each | self assert: each in: 'aa' , each finds: { each } ].
+	self assert: 'a{0,10}' in: 'aa' finds: #( 'aa' )
 ]
 
 { #category : 'tests - sets' }

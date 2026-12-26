@@ -24,7 +24,8 @@ Class {
 		'lastEnd',
 		'overshoot',
 		'trace',
-		'undecided'
+		'undecided',
+		'isFinished'
 	],
 	#category : 'LinearRegex-Matching',
 	#package : 'LinearRegex',
@@ -56,6 +57,7 @@ LinearRegexFinder >> initialize [
 
 	super initialize.
 	isAnchored := false.
+	isFinished := false.
 	overshoot := 0
 ]
 
@@ -64,6 +66,13 @@ LinearRegexFinder >> isAnchored: aBoolean [
 	"If I am anchored, the first match must begin at the place where I start, and nobody asks for a second one."
 
 	isAnchored := aBoolean
+]
+
+{ #category : 'testing' }
+LinearRegexFinder >> isFinished [
+	"Answer whether no other match can come, whatever text follows. Only an anchored search can know that before the text ends."
+
+	^ isFinished
 ]
 
 { #category : 'testing' }
@@ -129,7 +138,9 @@ LinearRegexFinder >> scanNext [
 	scan isUndecided ifTrue: [
 			undecided := scan.
 			^ nil ].
-	scan end ifNil: [ ^ nil ].
+	scan end ifNil: [
+			isFinished := true.
+			^ nil ].
 	slots := engine
 		         matchIn: text
 		         from: place

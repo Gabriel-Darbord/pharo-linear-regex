@@ -45,7 +45,7 @@ LinearRegexCaseMaker class >> classPieces [
 
 	^ #( '\d' '\D' '\w' '\W' '\s' '\S' '\pL' '\PL' '\p{Lu}' '\p{Greek}' '\P{Cyrillic}' '\p{^Han}' '\p{Latin}' '\pN' '[[:alpha:]]'
 	     '[[:^digit:]]' '[[:space:]]' '[^a]' '[^\n]' '[a-c]' '[^\pL\d]' '[\w-]' '[]a]' '[^]a]' '[a-]' '\x61' '\x{62}' '\141' '\.'
-	     '\Qa.\E' '\t' )
+	     '\Qa.\E' '\t' '\v' )
 ]
 
 { #category : 'accessing' }
@@ -54,7 +54,7 @@ LinearRegexCaseMaker class >> fragments [
 
 	^ #( '(' ')' '[' ']' '{' '}' '*' '+' '?' '|' '\' '(?' '(?:' '(?i)' '(?-i)' '(?i-s:' '(?P<n>' '(?<n>' '(?P=n)' '(?=' '(?!' '(?<='
 	     '(?>' '(?#' '\1' '\8' '\k<n>' '\Q' '\E' '\p{' '\p{Greek}' '\p{Nothing}' '\pX' '\x' '\x{' '\x{110000}' '\xZ1' '\Z' '\C' '\G'
-	     '\h' '\u0041' '{2,1}' '{1001}' '{1000}' '{,3}' '{2' '{2}{3}' '**' '*?+' '[[:alpha:]' '[[:foo:]]' '[z-a]' '[a-\d]' '[^' '[]'
+	     '\h' '\u0041' '{2,1}' '{1001}' '{1000}' '{,3}' '{01}' '{1,02}' '{2' '{2}{3}' '**' '*?+' '[[:alpha:]' '[[:foo:]]' '[z-a]' '[a-\d]' '[^' '[]'
 	     '[:' ':]' '-' '^' '$' '.' ',' 'a' 'b' '0' '9' '\' '(?U)' '(?m-' '(?ii)' '(?a)' '(?)' '(?i' '\0' '\07' '\d' '\_' '\-' '\a'
 	     '\e' )
 ]
@@ -62,7 +62,7 @@ LinearRegexCaseMaker class >> fragments [
 { #category : 'accessing' }
 LinearRegexCaseMaker class >> repetitions [
 
-	^ #( '*' '+' '?' '*?' '+?' '??' '{2}' '{0}' '{1,3}' '{0,2}?' '{2,}' '{1,}?' '{0,}' '{3}?' )
+	^ #( '*' '+' '?' '*?' '+?' '??' '{2}' '{0}' '{1,3}' '{0,2}?' '{2,}' '{1,}?' '{0,}' '{3}?' '{01}' '{1,02}' )
 ]
 
 { #category : 'instance creation' }
@@ -147,7 +147,7 @@ LinearRegexCaseMaker >> nextText [
 	^ String streamContents: [ :stream |
 			  (self nextInteger: 16) - 1 timesRepeat: [
 					  stream nextPut: ((self nextInteger: 8) = 1
-							   ifTrue: [ Character value: (self oneOf: #( 10 32 97 95 49 45 46 16rE9 16r3B1 )) ]
+							   ifTrue: [ Character value: (self oneOf: #( 10 11 32 97 95 49 45 46 16rE9 16r3B1 )) ]
 							   ifFalse: [ self nextLetter ]) ] ]
 ]
 

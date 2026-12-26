@@ -53,6 +53,13 @@ LinearRegexAutomaton >> countSteps: anInteger [
 	steps := steps + anInteger
 ]
 
+{ #category : 'private' }
+LinearRegexAutomaton >> emptyStack [
+	"`removeAll` makes a new array as large as the stack ever was. That would cost the size of the program for each thread."
+
+	[ stack isEmpty ] whileFalse: [ stack removeLast ]
+]
+
 { #category : 'initialization' }
 LinearRegexAutomaton >> forgetStates [
 	"Begin with empty tables again. A scan that still holds an old state can go on: the old states die with it."
@@ -72,6 +79,20 @@ LinearRegexAutomaton >> from: aState with: aClass [
 			  next := self computeFrom: aState with: aClass.
 			  aState at: aClass put: next.
 			  next ] ]
+]
+
+{ #category : 'testing' }
+LinearRegexAutomaton >> isFull [
+	"Answer whether my tables take all the memory that they may have."
+
+	^ memory >= maximumMemory
+]
+
+{ #category : 'states' }
+LinearRegexAutomaton >> makeRoom [
+	"A new walk begins, and nobody needs the states of the last one. If my tables are full, begin again."
+
+	self isFull ifTrue: [ mutex critical: [ self forgetStates ] ]
 ]
 
 { #category : 'accessing' }
@@ -111,14 +132,23 @@ LinearRegexAutomaton >> stateFor: aKernel kind: aKind isMatch: aBoolean isDead: 
 	"Answer the state with these values, and make it if there is none. When the tables are full, begin again."
 
 	| key |
-	key := { aKernel. aKind. aBoolean. anotherBoolean }.
-	^ states at: key ifAbsent: [
-		  | state |
-		  memory > maximumMemory ifTrue: [ self forgetStates ].
-		  state := LinearRegexState new: program alphabet edge.
-		  state setKernel: aKernel kind: aKind isMatch: aBoolean isDead: anotherBoolean.
-		  memory := memory + (program alphabet edge * 8) + (self sizeOfKernel: aKernel) + 160.
-		  states at: key put: state ]
+	key := {
+		       aKernel.
+		       aKind.
+		       aBoolean.
+		       anotherBoolean }.
+	^ mutex critical: [
+			  states at: key ifAbsent: [
+					  | state |
+					  self isFull ifTrue: [ self forgetStates ].
+					  state := LinearRegexState new: program alphabet edge.
+					  state
+						  setKernel: aKernel
+						  kind: aKind
+						  isMatch: aBoolean
+						  isDead: anotherBoolean.
+					  memory := memory + (program alphabet edge * 8) + (self sizeOfKernel: aKernel) + 160.
+					  states at: key put: state ] ]
 ]
 
 { #category : 'accessing' }

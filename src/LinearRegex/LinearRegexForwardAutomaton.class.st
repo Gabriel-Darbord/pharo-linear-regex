@@ -56,24 +56,24 @@ LinearRegexForwardAutomaton >> follow: anInteger with: aClass kinds: aBit into: 
 	kinds := program kinds.
 	arguments := program arguments.
 	nexts := program nexts.
-	stack removeAll.
+	self emptyStack.
 	pc := anInteger.
 	[
 		[ pc isNotNil and: [ (visited at: pc) < generation ] ] whileTrue: [
-			| kind next |
-			visited at: pc put: generation.
-			steps := steps + 1.
-			kind := kinds at: pc.
-			next := nil.
-			kind == #character ifTrue: [ (arguments at: pc) = aClass ifTrue: [ self queue: (nexts at: pc) into: aKernel ] ].
-			kind == #characters ifTrue: [ ((arguments at: pc) at: aClass) = 1 ifTrue: [ self queue: (nexts at: pc) into: aKernel ] ].
-			kind == #split ifTrue: [
-				next := nexts at: pc.
-				stack addLast: (program others at: pc) ].
-			kind == #condition ifTrue: [ ((arguments at: pc) bitAt: aBit) = 1 ifTrue: [ next := nexts at: pc ] ].
-			kind == #save ifTrue: [ next := nexts at: pc ].
-			kind == #match ifTrue: [ ^ true ].
-			pc := next ].
+				| kind next |
+				visited at: pc put: generation.
+				steps := steps + 1.
+				kind := kinds at: pc.
+				next := nil.
+				kind == #character ifTrue: [ (arguments at: pc) = aClass ifTrue: [ self queue: (nexts at: pc) into: aKernel ] ].
+				kind == #characters ifTrue: [ ((arguments at: pc) at: aClass) = 1 ifTrue: [ self queue: (nexts at: pc) into: aKernel ] ].
+				kind == #split ifTrue: [
+						next := nexts at: pc.
+						stack addLast: (program others at: pc) ].
+				kind == #condition ifTrue: [ ((arguments at: pc) bitAt: aBit) = 1 ifTrue: [ next := nexts at: pc ] ].
+				kind == #save ifTrue: [ next := nexts at: pc ].
+				kind == #match ifTrue: [ ^ true ].
+				pc := next ].
 		stack isEmpty ] whileFalse: [ pc := stack removeLast ].
 	^ false
 ]

@@ -155,23 +155,29 @@ LinearRegexEngine >> traceOf: aText downTo: aPlace [
 LinearRegexEngine >> walk: aTrace in: aText from: aPlace groups: aNumber [
 	"Go forward along the preferred way that the states of the trace say leads to a match. Answer nil if there is none from this place."
 
-	| result pc place kind |
+	| result pc place kind count |
 	pc := program start.
 	place := aPlace.
 	kind := program kindOf: (aText classBefore: place in: program alphabet).
+	count := 1.
 	[ pc isNil ] whileFalse: [
-		| state step |
-		state := aTrace stateAt: place.
-		step := aTrace automaton stepFrom: pc in: state after: kind.
-		step == #none ifTrue: [ ^ nil ].
-		result ifNil: [
-			result := Array new: aNumber * 2 + 2.
-			result at: 1 put: place ].
-		step slots ifNotNil: [ :slots | slots do: [ :each | each <= result size ifTrue: [ result at: each put: place ] ] ].
-		pc := step next.
-		kind := state kind.
-		pc
-			ifNil: [ result at: 2 put: place ]
-			ifNotNil: [ place := aText placeAfter: place ] ].
+			| state step |
+			state := aTrace stateAt: place.
+			step := aTrace automaton stepFrom: pc in: state after: kind.
+			step == #none ifTrue: [
+					aTrace automaton countSteps: count.
+					^ nil ].
+			result ifNil: [
+					result := Array new: aNumber * 2 + 2.
+					result at: 1 put: place ].
+			step slots ifNotNil: [ :slots |
+					count := count + slots size.
+					slots do: [ :each | each <= result size ifTrue: [ result at: each put: place ] ] ].
+			pc := step next.
+			kind := state kind.
+			pc ifNil: [ result at: 2 put: place ] ifNotNil: [
+					count := count + 1.
+					place := aText placeAfter: place ] ].
+	aTrace automaton countSteps: count.
 	^ result
 ]

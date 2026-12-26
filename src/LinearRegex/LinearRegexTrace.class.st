@@ -75,6 +75,7 @@ LinearRegexTrace >> fillNextBlock [
 	"Run again over the block after this one."
 
 	| checkpoint first |
+	automaton makeRoom.
 	checkpoint := checkpoints removeLast.
 	first := firstStart.
 	self fillBlockFrom: checkpoint first state: (automaton
@@ -97,6 +98,7 @@ LinearRegexTrace >> runFrom: aPlace downTo: anotherPlace [
 	"Read the text backward, and keep the states of the last block that I come to, which is the first one that somebody asks for. Of the other blocks I keep how they begin."
 
 	| place state next |
+	automaton makeRoom.
 	lowest := anotherPlace.
 	place := aPlace.
 	state := automaton stateBefore: (text classAt: place in: automaton alphabet).

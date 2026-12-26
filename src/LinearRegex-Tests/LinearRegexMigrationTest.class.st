@@ -39,6 +39,32 @@ LinearRegexMigrationTest >> testDifferencesKnowTheirPlace [
 ]
 
 { #category : 'tests' }
+LinearRegexMigrationTest >> testEachCharacterOfEachSet [
+	"For each set, both engines are asked about each character of ASCII and some more."
+
+	| patterns |
+	patterns := (LinearRegexPharoReader namedSets keys flatCollect: [ :each |
+			             {
+				             ('[[:' , each , ':]]').
+				             ('[^[:' , each , ':]]').
+				             ('[[:' , each , ':]a]') } ]) , (LinearRegexPharoReader messageSets keys collect: [ :each | ':' , each , ':' ])
+	            , #( '.' '\w' '\W' '\s' '\S' '\d' '\D' '[^\W]' '[\s_]' '[^\S]' '[^a]' '\n' '\r' '\t' '\f' '\e' ).
+	patterns do: [ :pattern |
+			| migration there |
+			migration := self migrate: pattern.
+			there := pattern asRegex.
+			{ migration translation } , (migration isSame
+				 ifTrue: [ { pattern } ]
+				 ifFalse: [ #(  ) ]) do: [ :each |
+					| here |
+					here := each asLinearRegex.
+					0 to: 255 do: [ :code |
+							| text |
+							text := String with: (Character value: code).
+							self assert: pattern -> code -> (here matches: text) equals: pattern -> code -> (there matches: text) ] ] ]
+]
+
+{ #category : 'tests' }
 LinearRegexMigrationTest >> testEachDifferenceIsExplained [
 
 	self deny: '(?=a)b' saying: 'look ahead'.
@@ -67,6 +93,16 @@ LinearRegexMigrationTest >> testLongestMatch [
 LinearRegexMigrationTest >> testLongestMatchOfHugePattern [
 
 	self deny: '[ab]*a[ab][ab][ab][ab][ab][ab][ab][ab][ab][ab][ab][ab]' saying: 'too big'
+]
+
+{ #category : 'tests' }
+LinearRegexMigrationTest >> testNumbersWithAZeroBefore [
+
+	self deny: 'a{01}' saying: 'plain characters'.
+	self assert: (self migrate: 'a{01}') translation equals: 'a{1}'.
+	self assert: (self migrate: 'a{1,02}') translation equals: 'a{1,2}'.
+	self assert: (self migrate: 'a{10,20}') isSame.
+	self deny: 'a{00}' saying: 'zero times'
 ]
 
 { #category : 'tests' }
@@ -106,6 +142,15 @@ LinearRegexMigrationTest >> testSameInPlainText [
 			self deny: (self migrate: each) isSame.
 			self assert: (self migrate: each) isSameInPlainText ].
 	#( 'a|ab' '\ba' '\<a' '\Q' ':isLetter:' 'a{3,}' ) do: [ :each | self deny: (self migrate: each) isSameInPlainText ]
+]
+
+{ #category : 'tests' }
+LinearRegexMigrationTest >> testSets [
+
+	self deny: '[[:space:]]' saying: 'vertical tab'.
+	self deny: '[^[:space:]]' saying: 'vertical tab'.
+	self assert: (self migrate: '[[:space:]a]') translation equals: '[\sa]'.
+	self assert: (self migrate: '[[:space:]a]') isSameInPlainText
 ]
 
 { #category : 'tests' }

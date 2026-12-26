@@ -6,6 +6,19 @@ Class {
 	#tag : 'Tests'
 }
 
+{ #category : 'asserting' }
+LinearRegexMemoryTest >> assertHonest: anAutomaton of: aRegex [
+	"What an automaton says about its memory must be near to what its states take."
+
+	| measured |
+	measured := self bytesOf: (anAutomaton instVarNamed: 'states') except: {
+			            aRegex program.
+			            nil.
+			            true.
+			            false }.
+	self assert: (anAutomaton memory between: measured * 2 / 3 and: measured * 3 / 2)
+]
+
 { #category : 'accessing' }
 LinearRegexMemoryTest >> bytesOf: anObject except: someObjects [
 	"Follow the references and add up what each object takes."
@@ -25,6 +38,16 @@ LinearRegexMemoryTest >> bytesOf: anObject except: someObjects [
 	^ total
 ]
 
+{ #category : 'accessing' }
+LinearRegexMemoryTest >> patternWithGroups: aNumber [
+	"After each letter comes a step through all the empty groups."
+
+	^ String streamContents: [ :stream |
+			  stream nextPutAll: '[ab]{14}a(?:'.
+			  aNumber timesRepeat: [ stream nextPutAll: '()' ].
+			  stream nextPutAll: '[ab])*' ]
+]
+
 { #category : 'tests' }
 LinearRegexMemoryTest >> testHugeAutomatonStaysInItsLimit [
 	"This pattern has more than 2 ** 1000 states."
@@ -40,20 +63,15 @@ LinearRegexMemoryTest >> testHugeAutomatonStaysInItsLimit [
 
 { #category : 'tests' }
 LinearRegexMemoryTest >> testMemoryIsCountedHonestly [
-	"What an automaton says about its memory must be near to what its states take."
 
-	| regex |
-	regex := '([ab]*a)[ab]{12}(b?)' asLinearRegex.
-	regex matchIn: (self textOfSize: 3000).
-	#( forward backward ) do: [ :name |
-			| automaton measured |
-			automaton := regex engine instVarNamed: name.
-			measured := self bytesOf: (automaton instVarNamed: 'states') except: {
-					            regex program.
-					            nil.
-					            true.
-					            false }.
-			self assert: (automaton memory between: measured * 2 / 3 and: measured * 3 / 2) ]
+	{
+		'([ab]*a)[ab]{12}(b?)'.
+		(self patternWithGroups: 20).
+		(self patternWithGroups: 1000) } do: [ :pattern |
+			| regex |
+			regex := pattern asLinearRegex.
+			regex matchIn: (self textOfSize: 500).
+			#( forward backward ) do: [ :name | self assertHonest: (regex engine instVarNamed: name) of: regex ] ]
 ]
 
 { #category : 'tests' }
@@ -81,6 +99,26 @@ LinearRegexMemoryTest >> testSmallMemoryGivesTheSameAnswers [
 				assert: ((small allMatchesIn: text) collect: [ :match | match places ])
 				equals: ((large allMatchesIn: text) collect: [ :match | match places ]).
 			self assert: small engine memory < 30000 ]
+]
+
+{ #category : 'tests' }
+LinearRegexMemoryTest >> testStepsOfTheWalkStayInTheLimit [
+	"The states of a long match remember how the walk through the groups goes on. Such a step can be as large as the pattern."
+
+	| maximum text |
+	maximum := 1024 * 1024.
+	text := self textOfSize: 2000.
+	{
+		(self patternWithGroups: 1000).
+		'(b?)[ab]{400}a([ab]*)' } do: [ :pattern |
+			| regex large backward |
+			regex := LinearRegex on: pattern options: (LinearRegexOptions new maximumMemory: maximum).
+			large := LinearRegex on: pattern options: (LinearRegexOptions new maximumMemory: maximum * 100).
+			self assert: (regex matchIn: text) places equals: (large matchIn: text) places.
+			backward := regex engine instVarNamed: 'backward'.
+			self assert: (large engine instVarNamed: 'backward') memory > (maximum * 2).
+			self assert: backward memory < (maximum * 11 / 10).
+			self assertHonest: backward of: regex ]
 ]
 
 { #category : 'accessing' }

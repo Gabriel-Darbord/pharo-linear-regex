@@ -62,6 +62,23 @@ LinearRegexPharoReader >> differences [
 	^ differences
 ]
 
+{ #category : 'reading' }
+LinearRegexPharoReader >> faultOfCount: aString after: isGroup from: minimum to: maximum [
+	"Answer what Pharo's engine does wrong with a number of times, or nil if it does what it says."
+
+	isGroup ifTrue: [ ^ 'There, a number of times after a group can match something else, or never end.' ].
+	maximum = 0 ifTrue: [ ^ 'There, zero times still matches one time.' ].
+	(maximum isNil and: [ minimum > 2 ]) ifFalse: [ ^ nil ].
+	^ 'There, `\{{1}\}` can match fewer times than it says.' format: { aString }
+]
+
+{ #category : 'reading' }
+LinearRegexPharoReader >> isCount: aString [
+	"Answer whether these characters between braces are a number of times here."
+
+	^ '(?:0|[1-9]\d*)(?:,(?:0|[1-9]\d*)?)?' asLinearRegex matches: aString
+]
+
 { #category : 'private' }
 LinearRegexPharoReader >> next [
 
@@ -97,16 +114,6 @@ LinearRegexPharoReader >> note: aString at: anInteger isTranslated: aBoolean isI
 ]
 
 { #category : 'reading' }
-LinearRegexPharoReader >> noteBrokenCount: aString at: begin [
-
-	self
-		note: aString , ' Here it does what it says.'
-		at: begin
-		isTranslated: false
-		isInPlainText: true
-]
-
-{ #category : 'reading' }
 LinearRegexPharoReader >> noteClass: aCharacter at: begin [
 
 	self
@@ -123,16 +130,25 @@ LinearRegexPharoReader >> noteClass: aCharacter at: begin [
 { #category : 'reading' }
 LinearRegexPharoReader >> noteCount: aString after: isGroup from: minimum to: maximum at: begin [
 
-	isGroup ifTrue: [
-		^ self noteBrokenCount: 'There, a number of times after a group can match something else, or never end.' at: begin ].
-	maximum = 0 ifTrue: [ ^ self noteBrokenCount: 'There, zero times still matches one time.' at: begin ].
-	(maximum isNil and: [ minimum > 2 ]) ifTrue: [
-		^ self noteBrokenCount: 'There, `{' , aString , '}` can match fewer times than it says.' at: begin ].
-	(aString first = $, or: [ aString anySatisfy: [ :each | each isDigit not and: [ each ~= $, ] ] ]) ifTrue: [
+	| isCount |
+	isCount := self isCount: aString.
+	isCount ifFalse: [
 			self
 				note: 'Here, `{' , aString , '}` is no number of times, but plain characters.'
 				at: begin
 				isTranslated: true
+				isInPlainText: true ].
+	(self
+		 faultOfCount: aString
+		 after: isGroup
+		 from: minimum
+		 to: maximum) ifNotNil: [ :fault |
+			self
+				note: (isCount
+						 ifTrue: [ fault , ' Here it does what it says.' ]
+						 ifFalse: [ fault ])
+				at: begin
+				isTranslated: false
 				isInPlainText: true ]
 ]
 
@@ -338,9 +354,10 @@ LinearRegexPharoReader >> readNamedSetOf: aStream from: begin [
 	name := aStream upTo: $:.
 	aStream next.
 	self write: (self class namedSets at: name) here: '[:' , name , ':]'.
-	name = 'space' ifTrue: [ ^ self ].
 	self
-		note: '`[:' , name , ':]` has other characters there. Here it is as in POSIX, for ASCII.'
+		note: (name = 'space'
+				 ifTrue: [ 'There, `[:space:]` leaves out the vertical tab, the character with the code 11. Here it has it, as in POSIX.' ]
+				 ifFalse: [ '`[:' , name , ':]` has other characters there. Here it is as in POSIX, for ASCII.' ])
 		at: begin
 		isTranslated: true
 		isInPlainText: (#( 'punct' 'graph' ) includes: name)

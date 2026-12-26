@@ -225,16 +225,17 @@ LinearRegexParser >> parseClassEscapeFrom: begin [
 
 { #category : 'parsing - repetition' }
 LinearRegexParser >> parseCount [
-	"Answer a number, or nil if no digit comes. One that is too great only has to stay so, however long it is."
+	"Answer a number, or nil and stay if none comes. A zero before other digits begins no number, as in RE2 and Go. A number that is too great only has to stay so, however long it is."
 
 	| begin count |
 	begin := position.
 	count := 0.
 	[ self atEnd not and: [ self peek between: $0 and: $9 ] ] whileTrue: [
 		count := count * 10 + self next digitValue min: self class maximumCount + 1 ].
-	^ position = begin
-		  ifTrue: [ nil ]
-		  ifFalse: [ count ]
+	(position = begin or: [ position > (begin + 1) and: [ (pattern at: begin) = $0 ] ]) ifTrue: [
+			position := begin.
+			^ nil ].
+	^ count
 ]
 
 { #category : 'parsing - escapes' }

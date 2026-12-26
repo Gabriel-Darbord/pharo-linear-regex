@@ -33,7 +33,7 @@ LinearRegexMigrationCheck class >> seed: anInteger [
 { #category : 'random' }
 LinearRegexMigrationCheck >> characters [
 
-	^ 'abc1_-  .Q{}]\:/' , (String withAll: (#( 0 10 13 27 127 233 945 1635 ) collect: [ :each | Character value: each ]))
+	^ 'abc1_-  .Q{}]\:/' , (String withAll: (#( 0 9 10 11 12 13 27 127 160 233 945 1635 ) collect: [ :each | Character value: each ]))
 ]
 
 { #category : 'running' }
@@ -98,7 +98,7 @@ LinearRegexMigrationCheck >> counts [
 { #category : 'random' }
 LinearRegexMigrationCheck >> counts: aRandom [
 
-	^ #( '' '' '' '' '' '*' '+' '?' '{2}' '{1,2}' '{,2}' '{1,}' '{2,}' '{3,}' '{0,1}' '{0}' ) atRandom: aRandom
+	^ #( '' '' '' '' '' '*' '+' '?' '{2}' '{1,2}' '{,2}' '{1,}' '{2,}' '{3,}' '{0,1}' '{0}' '{01}' '{1,02}' ) atRandom: aRandom
 ]
 
 { #category : 'accessing' }
@@ -123,7 +123,7 @@ LinearRegexMigrationCheck >> matchesOf: aRxMatcher in: aString [
 LinearRegexMigrationCheck >> parts [
 
 	^ #( 'a' 'b' 'c' 'ab' '.' '\w' '\d' '\s' '\W' '\D' '\S' '[abc]' '[^ab]' '[a-c_]' '[\w-]' '[^\W]' '[\W]' '[\Wa]' '[^\Wa]' '[[:alpha:]1]'
-	     '[[:punct:]]' '[[:digit:]]' '[[:graph:]]' '[[:xdigit:]]' '[^[:upper:]]' '[[:print:]]' '[[:cntrl:]]' '[]a]' '[a[b]]' '^' '$'
+	     '[[:punct:]]' '[[:digit:]]' '[[:graph:]]' '[[:xdigit:]]' '[^[:upper:]]' '[[:print:]]' '[[:cntrl:]]' '[[:space:]]' '[^[:space:]]' '[[:space:]a]' '[[:alnum:]]' '[[:lower:]]' '[]a]' '[a[b]]' '^' '$'
 	     '\b' '\<' '\>' '\B' '\e' '\.' '\-' '\Q' '1' '_' '-' '}' '{' ']' ':isLetter:' ':^isDigit:' ' ' '|' '|' '|' '|' '(' '(' ')'
 	     ')' '(' ')' '\n' '\r' '[a-]' '[-a]' '[\\a]' '[a&&b]' '/' '(?=a)' )
 ]

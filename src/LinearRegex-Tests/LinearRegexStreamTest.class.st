@@ -6,6 +6,31 @@ Class {
 	#tag : 'Tests'
 }
 
+{ #category : 'tests - moving' }
+LinearRegexStreamTest >> testAnchoredSearchStopsWhenItKnows [
+	"The first letter says that nothing matches here. The rest of the stream is not read."
+
+	| text |
+	text := 'b' , (String new: 100000 withAll: $a).
+	#( 'a+' '(?:a|c)b' '^c' ) do: [ :each |
+			| regex stream finder |
+			regex := each asLinearRegex.
+			stream := text readStream.
+			finder := LinearRegexStreamFinder
+				          on: stream
+				          for: regex
+				          engine: regex engine
+				          groups: 0.
+			finder
+				isAnchored: true;
+				beginAfter: ''.
+			self assert: finder next equals: nil.
+			self assert: stream position <= LinearRegexStreamFinder blockSize.
+			stream reset.
+			self deny: (regex matchesStreamPrefix: stream).
+			self deny: (regex matchesStream: stream) ]
+]
+
 { #category : 'tests - all matches' }
 LinearRegexStreamTest >> testBytes [
 

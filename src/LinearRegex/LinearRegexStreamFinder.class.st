@@ -94,7 +94,7 @@ LinearRegexStreamFinder >> next [
 	[ true ] whileTrue: [
 			(isFinished or: [ finder hasReadTooMuch not ]) ifTrue: [
 					finder next ifNotNil: [ :places | ^ places ].
-					isFinished ifTrue: [ ^ nil ] ].
+					(isFinished or: [ finder isFinished ]) ifTrue: [ ^ nil ] ].
 			self readMore ]
 ]
 

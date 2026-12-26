@@ -56,7 +56,7 @@ A part can be repeated 1000 times at most. This also counts for repetitions in e
 '<.+?>' asLinearRegex matchesIn: '<a><b>'. "an OrderedCollection('<a>' '<b>')"
 ```
 
-`{` is a plain character when no number of times follows, as in `a{x}` or `a{,3}`.
+`{` is a plain character when no number of times follows, as in `a{x}` or `a{,3}`. A number has no zero before it: `a{01}` is plain text too, as in RE2 and Go.
 
 ## Groups
 
