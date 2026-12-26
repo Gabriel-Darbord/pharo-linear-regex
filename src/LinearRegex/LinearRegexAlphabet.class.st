@@ -115,6 +115,15 @@ LinearRegexAlphabet >> collectStartsOf: someSets [
 	starts := found asArray sort
 ]
 
+{ #category : 'private' }
+LinearRegexAlphabet >> countIntervalsIn: aSet [
+
+	| count |
+	count := 0.
+	aSet ranges pairsDo: [ :first :last | count := count + (self intervalOf: last) - (self intervalOf: first) + 1 ].
+	^ count
+]
+
 { #category : 'accessing' }
 LinearRegexAlphabet >> direct [
 	"The classes of the characters from 0 to 255."
@@ -217,16 +226,15 @@ LinearRegexAlphabet >> size [
 
 { #category : 'initialization' }
 LinearRegexAlphabet >> splitBy: aSet mark: anInteger [
-	"Give another class to the intervals in the set, or to those outside if they are fewer. Intervals that were in one class and are on the same side stay in one class."
+	"Give another class to the intervals in the set, or to those outside if they are fewer. Intervals that were in one class and are on the same side stay in one class. I list only the smaller side, so that a pattern with thousands of different characters is read quickly."
 
-	| inside outside smaller fresh |
-	inside := self intervalsIn: aSet.
-	outside := self intervalsIn: aSet negated.
-	smaller := inside size <= outside size
-		           ifTrue: [ inside ]
-		           ifFalse: [ outside ].
+	| smaller fresh |
+	smaller := (self countIntervalsIn: aSet) * 2 <= starts size
+		           ifTrue: [ aSet ]
+		           ifFalse: [ aSet negated ].
 	fresh := Dictionary new.
-	smaller do: [ :index | classes at: index put: (fresh at: (classes at: index) ifAbsentPut: [ size := size + 1 ]) ]
+	(self intervalsIn: smaller) do: [ :index |
+		classes at: index put: (fresh at: (classes at: index) ifAbsentPut: [ size := size + 1 ]) ]
 ]
 
 { #category : 'private' }

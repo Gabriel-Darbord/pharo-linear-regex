@@ -46,7 +46,7 @@ If the tool cannot be sure, it says that the pattern is not the same. To find ou
 
 | There | Here |
 | --- | --- |
-| `(?=a)`, `(?!a)`: look ahead | refused, because it cannot be done in linear time |
+| `(?=a)`, `(?!a)`: look ahead | refused: this engine cannot do it in linear time |
 | `:isLetter:`: send a message to the character | plain text. Write a class such as `\p{L}` |
 | `\<`, `\>`: begin and end of a word | `\b` matches at both |
 | `\e`: escape | `\x1B` |
@@ -74,7 +74,7 @@ These differ:
 | There | Here |
 | --- | --- |
 | `'a+' asRegex` | `'a+' asLinearRegex` |
-| `'a+' asRegexIgnoringCase` | `'(?i)a+' asLinearRegex`, or `LinearRegex on: 'a+' options: (LinearRegexOptions new ignoreCase; yourself)` |
+| `'a+' asRegexIgnoringCase` | `'(?i)a+' asLinearRegex`, or `LinearRegex on: 'a+' options: LinearRegexOptions new ignoreCase` |
 | `regex search: text`, then `regex subexpression: 2` | `(regex matchIn: text) group: 1`, or `subexpression: 2` |
 | `regex matches: text`, then `regex subexpression: 2` | `(regex wholeMatchIn: text) group: 1`, or `subexpression: 2` |
 | `regex subexpressionCount` | `regex groupCount + 1`, or `match subexpressionCount` |

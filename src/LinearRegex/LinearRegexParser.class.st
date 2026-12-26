@@ -567,7 +567,7 @@ LinearRegexParser >> refuseEscapeFrom: begin [
 LinearRegexParser >> refuseGroupFrom: begin [
 	"Give a clear answer for what other engines know."
 
-	#( #( #( '=' '!' '<=' '<!' ) 'Looking around with (?=, (?!, (?<= or (?<! cannot be done in linear time' )
+	#( #( #( '=' '!' '<=' '<!' ) 'Looking around with (?=, (?!, (?<= or (?<! cannot be done in linear time by this engine' )
 	   #( #( '>' ) 'Atomic groups are not in the syntax of RE2' ) #( #( 'P=' ) 'A reference to a group cannot be done in linear time' )
 	   #( #( 'P>' '&' 'R)' '0' '1' '2' '3' '4' '5' '6' '7' '8' '9' ) 'A pattern that calls itself or a group cannot be done in linear time' )
 	   #( #( '(' ) 'Conditions are not in the syntax of RE2' ) #( #( '#' ) 'Comments are not in the syntax of RE2' )

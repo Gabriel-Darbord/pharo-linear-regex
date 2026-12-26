@@ -21,7 +21,8 @@ Class {
 		'differences',
 		'refusedCount',
 		'matchCount',
-		'regexClass'
+		'regexClass',
+		'maximumCount'
 	],
 	#category : 'LinearRegex-Comparison',
 	#package : 'LinearRegex-Comparison'
@@ -83,10 +84,14 @@ LinearRegexGoComparison >> compare: aRegex on: aString with: someMatches whole: 
 { #category : 'comparing' }
 LinearRegexGoComparison >> compare: aFileReference with: anotherFileReference [
 
+	self assert: anotherFileReference size > 0.
 	aFileReference readStreamDo: [ :questions |
 			anotherFileReference readStreamDo: [ :answers |
-					[ questions atEnd ] whileFalse: [
-						self compareQuestion: (STONJSON fromString: questions nextLine) with: (STONJSON fromString: answers nextLine) ] ] ]
+					| count |
+					count := 0.
+					[ questions atEnd or: [ count = maximumCount ] ] whileFalse: [
+							count := count + 1.
+							self compareQuestion: (STONJSON fromString: questions nextLine) with: (STONJSON fromString: answers nextLine) ] ] ]
 ]
 
 { #category : 'comparing' }
@@ -130,6 +135,13 @@ LinearRegexGoComparison >> matchCount [
 	"How many matches Go found."
 
 	^ matchCount
+]
+
+{ #category : 'accessing' }
+LinearRegexGoComparison >> maximumCount: aNumber [
+	"Compare only so many patterns, the first ones."
+
+	maximumCount := aNumber
 ]
 
 { #category : 'private' }

@@ -134,7 +134,7 @@ LinearRegexProgram >> resolveConditions [
 LinearRegexProgram >> resolveSetsFor: aCompiler [
 	"Replace each set of characters by the classes of the alphabet that are in it."
 
-	| acceptors conditions |
+	| acceptors conditions needed |
 	acceptors := Dictionary new.
 	conditions := Set new.
 	kinds withIndexDo: [ :kind :index |
@@ -145,8 +145,14 @@ LinearRegexProgram >> resolveSetsFor: aCompiler [
 		            for: acceptors keys
 		            splitsLines: (conditions includesAny: #( #beginOfLine #endOfLine ))
 		            splitsWords: (conditions includesAny: #( #wordBorder #noWordBorder )).
-	aCompiler checkMemory: alphabet size * acceptors size.
-	acceptors keysDo: [ :set | acceptors at: set put: (self acceptorFor: set) ].
+	needed := 0.
+	acceptors keysDo: [ :set |
+			| acceptor |
+			acceptor := self acceptorFor: set.
+			acceptor isInteger ifFalse: [
+					needed := needed + acceptor size.
+					aCompiler checkMemory: needed ].
+			acceptors at: set put: acceptor ].
 	kinds withIndexDo: [ :kind :index |
 			kind == #characters ifTrue: [
 					| acceptor |

@@ -55,6 +55,16 @@ LinearRegexHardCase class >> knownRows [
 	     #( '(a|b)*a(a|b){20}c' '' 'abbab' '' ) )
 ]
 
+{ #category : 'measuring' }
+LinearRegexHardCase class >> microsecondsToRun: aBlock [
+	"The message timeToRun only counts whole milliseconds."
+
+	| start |
+	start := Time microsecondClockValue.
+	aBlock value.
+	^ Time microsecondClockValue - start
+]
+
 { #category : 'instance creation' }
 LinearRegexHardCase class >> pattern: aString begin: aBegin unit: aUnit end: anEnd [
 
@@ -93,6 +103,16 @@ LinearRegexHardCase class >> random: aNumber seed: anInteger [
 						on: LinearRegexSyntaxError
 						do: [ :error | "Take the next one." ] ] ].
 	^ cases
+]
+
+{ #category : 'as yet unclassified' }
+LinearRegexHardCase >> microsecondsFor: aNumber [
+	"Answer how long the same work takes."
+
+	| regex text |
+	regex := LinearRegex on: pattern.
+	text := self textOfSize: aNumber.
+	^ self class microsecondsToRun: [ self run: regex on: text ]
 ]
 
 { #category : 'accessing' }
@@ -145,12 +165,8 @@ LinearRegexHardCase >> textOfSize: aNumber [
 			   [ stream position < (aNumber - end size) ] whileTrue: [ stream nextPutAll: unit ] ]) , end
 ]
 
-{ #category : 'running' }
-LinearRegexHardCase >> timeFor: aNumber [
-	"Answer the duration of the same work."
+{ #category : 'accessing' }
+LinearRegexHardCase >> unit [
 
-	| regex text |
-	regex := LinearRegex on: pattern.
-	text := self textOfSize: aNumber.
-	^ [ self run: regex on: text ] timeToRun
+	^ unit
 ]

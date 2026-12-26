@@ -296,7 +296,7 @@ LinearRegexPharoReader >> readLookAround [
 	"Pharo's engine takes `?!` and `?=` for looking around wherever a part can begin."
 
 	self
-		note: 'There, `?!` and `?=` look ahead without taking the characters. That cannot be done in linear time.'
+		note: 'There, `?!` and `?=` look ahead without taking the characters. This engine cannot do that in linear time.'
 		at: position
 		isTranslated: false
 		isInPlainText: true.
