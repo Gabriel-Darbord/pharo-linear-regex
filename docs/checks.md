@@ -10,8 +10,8 @@ Load the group `Tests`. It has two packages.
 
 - What each message answers, for strings, bytes, streams and sets of patterns.
 - `LinearRegexRandomTest`: random patterns, where the automata must give the same matches and groups as a Pike machine. That machine is only in the tests. It works in another way, and is short enough to check by reading it.
-- `LinearRegexLinearTimeTest`: the work for ten times the text is about ten times the work. It counts steps, so a slow computer changes nothing. See [Measurements](measurements.md#the-time-grows-with-the-text).
-- `LinearRegexMemoryTest`: patterns that would make a huge automaton stay within the limit.
+- `LinearRegexLinearTimeTest`: the work for ten times the text is about ten times the work. It counts steps, so a slow computer changes nothing. See [Measurements](measurements.md#the-time-grows-with-the-text). One more test compares how long a step takes in several large patterns, so that a step cannot hide other work.
+- `LinearRegexMemoryTest`: patterns that would make a huge automaton stay within the limit, and what the engine says about its memory is what its tables take.
 - `LinearRegexErrorTest`: 5,000 damaged patterns can be read or give a `LinearRegexSyntaxError` with a place, never another error.
 - `LinearRegexMigrationTest`: what `LinearRegexMigration` says is true for random patterns, asked of Pharo's own engine.
 - `LinearRegexExamplesTest`: the examples in the comments of the classes and methods.
@@ -21,6 +21,8 @@ Load the group `Tests`. It has two packages.
 ## The comparison with Go
 
 `LinearRegexGoComparison` writes random patterns with texts, in several scripts. A small program in Go, in `comparison/go`, answers them with the package `regexp`. Then each match and each group must be the same, for the text as a string and as bytes. A pattern that Go refuses must be refused here too.
+
+Random patterns can miss a rare case. So `LinearRegexShortPatterns` also gives every short pattern that a few pieces of the syntax can make, such as `a{01}` or `[^]-a]`, and Go answers them too.
 
 The random texts only have characters that Unicode 17 and 18 treat alike, because Go still has the tables of Unicode 17.
 

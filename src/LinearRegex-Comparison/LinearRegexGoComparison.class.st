@@ -182,16 +182,25 @@ LinearRegexGoComparison >> stringPlacesIn: someBytes [
 { #category : 'comparing' }
 LinearRegexGoComparison >> write: aNumber cases: aCaseMaker to: aFileReference [
 
-	aFileReference ensureDelete.
-	aFileReference writeStreamDo: [ :stream |
+	self writeQuestionsTo: aFileReference with: [ :write |
 			aNumber timesRepeat: [
 					| pattern |
 					pattern := aCaseMaker nextPattern.
+					write value: pattern value: {
+							aCaseMaker nextText.
+							aCaseMaker nextText } ] ]
+]
+
+{ #category : 'comparing' }
+LinearRegexGoComparison >> writeQuestionsTo: aFileReference with: aBlock [
+	"The block gets another one, and evaluates it with each pattern and its texts."
+
+	aFileReference ensureDelete.
+	aFileReference writeStreamDo: [ :stream |
+			aBlock value: [ :pattern :texts |
 					stream
 						nextPutAll: (STONJSON toString: {
 										 ('pattern' -> pattern).
-										 ('texts' -> {
-												  aCaseMaker nextText.
-												  aCaseMaker nextText }) } asDictionary);
+										 ('texts' -> texts) } asDictionary);
 						nextPut: Character lf ] ]
 ]

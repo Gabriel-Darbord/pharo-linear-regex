@@ -12,6 +12,9 @@
 # - the matches and groups with those of the Pike machine of the tests,
 # - what LinearRegexMigration says with what Pharo's own engine does.
 #
+# It also compares all short patterns that a few pieces of the syntax can make
+# with Go.
+#
 # It fails when there is any difference, or when the comparison with Go does
 # not find a planted fault.
 set -eu
@@ -30,10 +33,23 @@ pharo() {
 		"(LinearRegexLongChecks on: '$work' asFileReference count: $count seed: $seed) $1"
 }
 
-pharo writeCases
-(cd "$root/comparison/go" && go run . < "$work/cases.jsonl" > "$work/answers.jsonl")
-pharo checkGo
-pharo checkPlantedFaults
-pharo checkEngines
-pharo checkMigration
-pharo "checkDocumentationIn: '$root' asFileReference"
+pharo writeCases &
+cases=$!
+pharo writeShortPatterns &
+short=$!
+(cd "$root/comparison/go" && go build -o "$work/judge" .)
+wait "$cases"
+wait "$short"
+"$work/judge" < "$work/cases.jsonl" > "$work/answers.jsonl"
+"$work/judge" < "$work/short.jsonl" > "$work/short-answers.jsonl"
+
+# Three at a time: they do not depend on each other.
+(pharo checkGo && pharo checkShortPatterns) &
+go=$!
+(pharo checkEngines && pharo checkPlantedFaults) &
+engines=$!
+(pharo checkMigration && pharo "checkDocumentationIn: '$root' asFileReference") &
+migration=$!
+wait "$go"
+wait "$engines"
+wait "$migration"

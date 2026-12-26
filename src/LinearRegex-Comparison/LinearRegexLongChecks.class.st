@@ -6,6 +6,8 @@ I run the checks that take too long for the tests, or need something outside of 
 checks := LinearRegexLongChecks on: 'work' asFileReference count: 50000 seed: 1.
 checks writeCases. ""Go then writes work/answers.jsonl""
 checks checkGo.
+checks writeShortPatterns. ""Go then writes work/short-answers.jsonl""
+checks checkShortPatterns.
 checks checkPlantedFaults.
 checks checkEngines.
 checks checkMigration.
@@ -111,6 +113,18 @@ LinearRegexLongChecks >> checkPlantedFaults [
 	^ 'Planted faults found, with so many differences: ' , (', ' join: numbers)
 ]
 
+{ #category : 'checking' }
+LinearRegexLongChecks >> checkShortPatterns [
+	"All short patterns against Go."
+
+	| comparison |
+	comparison := LinearRegexGoComparison compare: folder / 'short.jsonl' with: folder / 'short-answers.jsonl'.
+	self refuse: comparison differences from: 'Go'.
+	^ 'Go: all short patterns, {1} refused by both, {2} matches, no difference' format: {
+			  comparison refusedCount.
+			  comparison matchCount }
+]
+
 { #category : 'accessing' }
 LinearRegexLongChecks >> questions [
 
@@ -140,4 +154,16 @@ LinearRegexLongChecks >> writeCases [
 
 	LinearRegexGoComparison writeCases: count seed: seed to: self questions.
 	^ '{1} random patterns written' format: { count }
+]
+
+{ #category : 'checking' }
+LinearRegexLongChecks >> writeShortPatterns [
+
+	| number |
+	number := 0.
+	LinearRegexGoComparison new writeQuestionsTo: folder / 'short.jsonl' with: [ :write |
+			LinearRegexShortPatterns new do: [ :pattern :texts |
+					number := number + 1.
+					write value: pattern value: texts ] ].
+	^ '{1} short patterns written' format: { number }
 ]
