@@ -87,4 +87,14 @@ What the table says:
 
 `((a{1,10}){1,10}){1,9}b` takes most of its time for its states. The number of letters hardly matters.
 
+The same for 200 random patterns, from `LinearRegexBenchmark new randomGrowthMarkdown`:
+
+|  | 10,000 | 100,000 | 1,000,000 |
+| --- | ---: | ---: | ---: |
+| The middle one | 1.1 | 4.7 | 44 |
+| The slowest one | 5.1 | 42 | 416 |
+| The greatest growth |  | 12.7 times | 11.0 times |
+
+Ten times the text takes about ten times as long. A bit more is possible, because only the longer text makes the engine read it backward as well.
+
 The tests do not count seconds, because a slow computer would make them fail. They count steps: characters read and instructions followed. For each of these patterns, and for 200 random ones, ten times the text may need ten times the steps, and at most ten more steps for each more character. `LinearRegexLinearTimeTest` does it.

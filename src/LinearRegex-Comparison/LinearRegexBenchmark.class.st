@@ -189,6 +189,33 @@ LinearRegexBenchmark >> prose [
 					  stream nextPut: Character lf ] ]
 ]
 
+{ #category : 'reporting' }
+LinearRegexBenchmark >> randomGrowthMarkdown [
+	"Answer a table with the milliseconds of 200 random patterns, for texts of three sizes: the middle one, the slowest one, and how much longer the last size takes than the one before, at most."
+
+	| times |
+	times := (LinearRegexHardCase random: 200 seed: 9) collect: [ :case |
+			         #( 10000 100000 1000000 ) collect: [ :size |
+					         Smalltalk garbageCollect.
+					         ((1 to: 3) collect: [ :each | case microsecondsFor: size ]) min ] ].
+	^ String streamContents: [ :stream |
+			  self write: #( '' '10,000' '100,000' '1,000,000' ) on: stream.
+			  self write: #( '---' '---:' '---:' '---:' ) on: stream.
+			  self
+				  write: { 'The middle one' }
+					  , ((1 to: 3) collect: [ :size | self printTime: ((times collect: [ :each | each at: size ]) asSortedCollection at: 100) ])
+				  on: stream.
+			  self
+				  write:
+				  { 'The slowest one' } , ((1 to: 3) collect: [ :size | self printTime: (times collect: [ :each | each at: size ]) max ])
+				  on: stream.
+			  self
+				  write: { 'The greatest growth'. '' } , (#( 2 3 ) collect: [ :size |
+							   '{1} times' format:
+								   { ((times collect: [ :each | (each at: size) / (each at: size - 1) ]) max asFloat printShowingDecimalPlaces: 1) } ])
+				  on: stream ]
+]
+
 { #category : 'texts' }
 LinearRegexBenchmark >> scripts [
 	"Answer 50,000 characters of words in the Greek, Cyrillic and Latin script."
