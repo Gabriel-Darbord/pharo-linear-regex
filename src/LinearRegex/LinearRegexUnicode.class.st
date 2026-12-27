@@ -4,7 +4,11 @@ I know what `\p{...}` stands for, and which characters differ only by their case
 ```smalltalk
 (LinearRegexUnicode setNamed: 'Greek') includes: 16r3B1. ""true""
 LinearRegexUnicode setNamed: 'Klingon'. ""nil""
-(LinearRegexUnicode caseVariantsOf: $k asInteger). ""K, and the sign of Kelvin""
+Array streamContents: [ :stream |
+	LinearRegexUnicode
+		caseVariantsFrom: $k asInteger
+		to: $k asInteger
+		do: [ :each | stream nextPut: each ] ]. ""K, and the sign of Kelvin""
 ```
 "
 Class {
@@ -22,22 +26,21 @@ Class {
 
 { #category : 'private' }
 LinearRegexUnicode class >> caseVariants [
+	"Answer an array with an association from each character that has variants to an array of them, sorted by the character."
 
 	^ caseVariants ifNil: [ caseVariants := self readCaseVariants ]
 ]
 
 { #category : 'accessing' }
-LinearRegexUnicode class >> caseVariantsDo: aBlock [
-	"The block gets each character that has variants, and an array of them."
+LinearRegexUnicode class >> caseVariantsFrom: aCodePoint to: anotherCodePoint do: aBlock [
+	"Evaluate the block with each character that differs only by its case from one between these two, and is not between them itself. There can be more than one: `s`, `S` and the long s of old texts go together. A wide range often has all its variants in it, so that not one of them comes."
 
-	self caseVariants keysAndValuesDo: aBlock
-]
-
-{ #category : 'accessing' }
-LinearRegexUnicode class >> caseVariantsOf: aCodePoint [
-	"Answer the characters that differ from this one only by their case. There can be more than one: `s`, `S` and the long s of old texts go together."
-
-	^ self caseVariants at: aCodePoint ifAbsent: [ #(  ) ]
+	| variants index |
+	variants := self caseVariants.
+	index := variants findBinaryIndex: [ :each | aCodePoint - each key ] do: [ :found | found ] ifNone: [ :low :high | high ].
+	[ index <= variants size and: [ (variants at: index) key <= anotherCodePoint ] ] whileTrue: [
+			(variants at: index) value do: [ :each | (each between: aCodePoint and: anotherCodePoint) ifFalse: [ aBlock value: each ] ].
+			index := index + 1 ]
 ]
 
 { #category : 'accessing' }
@@ -73,9 +76,9 @@ LinearRegexUnicode class >> readCaseVariants [
 					| folded |
 					folded := code + numbers fourth.
 					(groups at: folded ifAbsentPut: [ OrderedCollection with: folded ]) add: code ] ].
-	result := Dictionary new.
-	groups do: [ :group | group do: [ :code | result at: code put: (group copyWithout: code) asArray ] ].
-	^ result
+	result := OrderedCollection new.
+	groups do: [ :group | group do: [ :code | result add: code -> (group copyWithout: code) asArray ] ].
+	^ result asArray sort: [ :one :other | one key <= other key ]
 ]
 
 { #category : 'private' }

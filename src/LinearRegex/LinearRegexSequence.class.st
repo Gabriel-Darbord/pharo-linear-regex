@@ -28,6 +28,12 @@ LinearRegexSequence >> computeIsNullable [
 	^ parts allSatisfy: [ :each | each isNullable ]
 ]
 
+{ #category : 'testing' }
+LinearRegexSequence >> isEmpty [
+
+	^ parts isEmpty
+]
+
 { #category : 'accessing' }
 LinearRegexSequence >> parts [
 
@@ -38,6 +44,17 @@ LinearRegexSequence >> parts [
 LinearRegexSequence >> parts: anArray [
 
 	parts := anArray
+]
+
+{ #category : 'compiling' }
+LinearRegexSequence >> simplifiedIn: aCompiler [
+
+	| solid |
+	solid := parts collect: [ :each | each simplifiedIn: aCompiler ] thenReject: [ :each | each isEmpty ].
+	solid size = 1 ifTrue: [ ^ solid first ].
+	^ self class new
+		  parts: solid;
+		  from: start to: stop
 ]
 
 { #category : 'printing' }

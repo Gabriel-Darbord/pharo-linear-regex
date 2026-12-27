@@ -11,6 +11,8 @@ Load the group `Tests`. It has two packages.
 - What each message answers, for strings, bytes, streams and sets of patterns.
 - `LinearRegexRandomTest`: random patterns, where the automata must give the same matches and groups as a Pike machine. That machine is only in the tests. It works in another way, and is short enough to check by reading it.
 - `LinearRegexLinearTimeTest`: the work for ten times the text is about ten times the work. It counts steps, so a slow computer changes nothing. See [Measurements](measurements.md#the-time-grows-with-the-text). One more test compares how long a step takes in several large patterns, so that a step cannot hide other work.
+- `LinearRegexReadingTimeTest`: patterns written to be slow to read, as large as the limits allow. Reading one may take at most 60 times as long as reading an ordinary pattern of about 10,000 sets. This test needs a clock, so it compares two times on the same computer and tries three times.
+- `LinearRegexPartitionTest`: the classes of characters for random sets, compared with what their definition says.
 - `LinearRegexMemoryTest`: patterns that would make a huge automaton stay within the limit, and what the engine says about its memory is what its tables take.
 - `LinearRegexErrorTest`: 5,000 damaged patterns can be read or give a `LinearRegexSyntaxError` with a place, never another error.
 - `LinearRegexMigrationTest`: what `LinearRegexMigration` says is true for random patterns, asked of Pharo's own engine.

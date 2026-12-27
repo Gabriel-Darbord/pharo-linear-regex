@@ -96,20 +96,12 @@ LinearRegexCharacterSet >> computeFolded [
 
 	| added |
 	added := OrderedCollection new.
-	self size <= 64
-		ifTrue: [
-				self do: [ :code |
-						(LinearRegexUnicode caseVariantsOf: code) do: [ :each |
-								added
-									add: each;
-									add: each ] ] ]
-		ifFalse: [
-				LinearRegexUnicode caseVariantsDo: [ :code :variants |
-						(self includes: code) ifTrue: [
-								variants do: [ :each |
-										added
-											add: each;
-											add: each ] ] ] ].
+	ranges pairsDo: [ :first :last |
+			LinearRegexUnicode caseVariantsFrom: first to: last do: [ :each |
+					(self includes: each) ifFalse: [
+							added
+								add: each;
+								add: each ] ] ].
 	added ifEmpty: [ ^ self ].
 	^ self class ranges: ranges , added
 ]

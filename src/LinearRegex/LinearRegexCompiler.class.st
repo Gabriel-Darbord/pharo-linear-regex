@@ -7,6 +7,8 @@ tree := (LinearRegexParser on: 'a+b') parse.
 (LinearRegexCompiler on: 'a+b' options: LinearRegexOptions new) compile: tree. ""a LinearRegexProgram""
 ```
 
+First I ask the tree for a simpler one that does the same. A repetition such as `{1000}` compiles its part a thousand times, so all work that can be done once is done there, and every node that is left adds an instruction.
+
 I refuse a pattern that needs more instructions than the options allow. Numbers in a pattern multiply: `(?:a{30}){30}` needs 900 instructions.
 "
 Class {
@@ -18,7 +20,8 @@ Class {
 		'kinds',
 		'nexts',
 		'others',
-		'arguments'
+		'arguments',
+		'unitedRanges'
 	],
 	#category : 'LinearRegex-Programs',
 	#package : 'LinearRegex',
@@ -127,7 +130,13 @@ LinearRegexCompiler >> checkMemory: aSize [
 LinearRegexCompiler >> compile: aNode [
 	"Answer the program that matches the node at any end."
 
-	^ self programFrom: { (aNode compileIn: self before: (self addMatch: 1)) }
+	^ self programFrom: { (self compile: aNode before: (self addMatch: 1)) }
+]
+
+{ #category : 'compiling' }
+LinearRegexCompiler >> compile: aNode before: anInteger [
+
+	^ (aNode simplifiedIn: self) compileIn: self before: anInteger
 ]
 
 { #category : 'compiling' }
@@ -135,15 +144,15 @@ LinearRegexCompiler >> compileAll: someRegexes [
 	"Answer the program that knows which of the patterns match. The match of each one has its number."
 
 	^ self programFrom: (someRegexes withIndexCollect: [ :each :index |
-			   pattern := each pattern.
-			   each tree compileIn: self before: (self addMatch: index) ]) asArray
+				   pattern := each pattern.
+				   self compile: each tree before: (self addMatch: index) ]) asArray
 ]
 
 { #category : 'compiling' }
 LinearRegexCompiler >> compileWhole: aNode [
 	"Answer the program that matches the node only if it ends with the text."
 
-	^ self programFrom: { (aNode compileIn: self before: (self addCondition: #endOfText before: (self addMatch: 1) for: aNode)) }
+	^ self programFrom: { (self compile: aNode before: (self addCondition: #endOfText before: (self addMatch: 1) for: aNode)) }
 ]
 
 { #category : 'adding' }
@@ -188,5 +197,15 @@ LinearRegexCompiler >> setPattern: aString options: someOptions [
 	kinds := OrderedCollection new.
 	nexts := OrderedCollection new.
 	others := OrderedCollection new.
-	arguments := OrderedCollection new
+	arguments := OrderedCollection new.
+	unitedRanges := 0
+]
+
+{ #category : 'accessing' }
+LinearRegexCompiler >> unionOf: someSets [
+	"A short name such as `\pL` stands for hundreds of ranges, so a pattern can ask for many large unions. I count what they are made of."
+
+	someSets asIdentitySet do: [ :each | unitedRanges := unitedRanges + (each ranges size // 2) ].
+	self checkMemory: unitedRanges * 16.
+	^ LinearRegexCharacterSet unionOf: someSets
 ]

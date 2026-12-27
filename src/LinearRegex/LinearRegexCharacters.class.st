@@ -35,20 +35,6 @@ LinearRegexCharacters >> means: aNode [
 	^ (super means: aNode) and: [ set = aNode set ]
 ]
 
-{ #category : 'compiling' }
-LinearRegexCharacters >> mergedWith: aNode [
-
-	^ aNode mergedWithSet: set
-]
-
-{ #category : 'compiling' }
-LinearRegexCharacters >> mergedWithSet: aCharacterSet [
-
-	^ self class new
-		  set: (LinearRegexCharacterSet unionOf: { aCharacterSet. set });
-		  from: start to: stop
-]
-
 { #category : 'accessing' }
 LinearRegexCharacters >> set [
 

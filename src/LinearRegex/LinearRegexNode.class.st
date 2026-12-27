@@ -48,6 +48,13 @@ LinearRegexNode >> greatestCount [
 ]
 
 { #category : 'testing' }
+LinearRegexNode >> isEmpty [
+	"Answer whether I am nothing: I match the empty text and add no instruction."
+
+	^ false
+]
+
+{ #category : 'testing' }
 LinearRegexNode >> isNullable [
 	"Answer whether I can match the empty text. I remember the answer, because every repetition around me asks."
 
@@ -66,19 +73,6 @@ LinearRegexNode >> means: aNode [
 				  (1 to: self parts size) allSatisfy: [ :index | (self parts at: index) means: (aNode parts at: index) ] ] ] ]
 ]
 
-{ #category : 'compiling' }
-LinearRegexNode >> mergedWith: aNode [
-	"Answer one node that does the same as this alternative of two, or nil if there is none."
-
-	^ nil
-]
-
-{ #category : 'compiling' }
-LinearRegexNode >> mergedWithSet: aCharacterSet [
-
-	^ nil
-]
-
 { #category : 'accessing' }
 LinearRegexNode >> parts [
 	"The nodes in me."
@@ -91,6 +85,20 @@ LinearRegexNode >> printOn: aStream [
 
 	super printOn: aStream.
 	aStream << '(' << self title << ')'
+]
+
+{ #category : 'accessing' }
+LinearRegexNode >> set [
+	"The set of characters if I read one, or nil."
+
+	^ nil
+]
+
+{ #category : 'compiling' }
+LinearRegexNode >> simplifiedIn: aCompiler [
+	"Answer a node that does the same with as few nodes as I know. Each node in it adds an instruction, but for one that is empty."
+
+	^ self
 ]
 
 { #category : 'accessing' }

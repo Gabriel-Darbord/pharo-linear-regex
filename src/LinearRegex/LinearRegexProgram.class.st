@@ -37,12 +37,16 @@ Class {
 
 { #category : 'initialization' }
 LinearRegexProgram >> acceptorFor: aSet [
+	"Answer the class that the set is, or an array with 1 at the place of each of its classes."
 
-	| classes acceptor |
-	classes := alphabet classesOf: aSet.
-	classes size = 1 ifTrue: [ ^ classes anyOne ].
+	| count class acceptor |
+	count := class := 0.
+	alphabet classesIn: aSet do: [ :first :last |
+			count := count + last - first + 1.
+			class := first ].
+	count = 1 ifTrue: [ ^ class ].
 	acceptor := ByteArray new: alphabet edge.
-	classes do: [ :each | acceptor at: each put: 1 ].
+	alphabet classesIn: aSet do: [ :first :last | acceptor from: first to: last put: 1 ].
 	^ acceptor
 ]
 
@@ -132,15 +136,17 @@ LinearRegexProgram >> resolveConditions [
 
 { #category : 'initialization' }
 LinearRegexProgram >> resolveSetsFor: aCompiler [
-	"Replace each set of characters by the classes of the alphabet that are in it."
+	"Replace each set of characters by the classes of the alphabet that are in it. A large set can be in a thousand instructions, so I look at its ranges once and not for each of them."
 
-	| acceptors conditions needed |
-	acceptors := Dictionary new.
+	| objects acceptors conditions needed |
+	objects := IdentityDictionary new.
 	conditions := Set new.
 	kinds withIndexDo: [ :kind :index |
-			kind == #characters ifTrue: [ acceptors at: (arguments at: index) put: nil ].
+			kind == #characters ifTrue: [ objects at: (arguments at: index) put: nil ].
 			kind == #condition ifTrue: [ conditions add: (arguments at: index) ] ].
 	hasConditions := conditions isNotEmpty.
+	acceptors := Dictionary new.
+	objects keysDo: [ :set | acceptors at: set put: nil ].
 	alphabet := LinearRegexAlphabet
 		            for: acceptors keys
 		            splitsLines: (conditions includesAny: #( #beginOfLine #endOfLine ))
@@ -153,10 +159,11 @@ LinearRegexProgram >> resolveSetsFor: aCompiler [
 					needed := needed + acceptor size.
 					aCompiler checkMemory: needed ].
 			acceptors at: set put: acceptor ].
+	objects keysDo: [ :set | objects at: set put: (acceptors at: set) ].
 	kinds withIndexDo: [ :kind :index |
 			kind == #characters ifTrue: [
 					| acceptor |
-					acceptor := acceptors at: (arguments at: index).
+					acceptor := objects at: (arguments at: index).
 					arguments at: index put: acceptor.
 					acceptor isInteger ifTrue: [ kinds at: index put: #character ] ] ]
 ]

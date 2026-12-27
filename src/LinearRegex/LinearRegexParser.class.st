@@ -17,7 +17,9 @@ Class {
 		'depth',
 		'isRepeated',
 		'sets',
-		'rangeCount'
+		'rangeCount',
+		'unitedRanges',
+		'lastNameEnd'
 	],
 	#classInstVars : [
 		'namedSets'
@@ -94,11 +96,17 @@ LinearRegexParser >> characters: aSet from: begin [
 	(sets includes: aSet) ifFalse: [
 			sets add: aSet.
 			rangeCount := rangeCount + (aSet ranges size // 2).
-			rangeCount * 16 > options maximumMemory ifTrue: [
-				self signalLimit: 'The sets of characters in the pattern need too much memory' at: begin ] ].
+			self checkRanges: rangeCount at: begin ].
 	^ LinearRegexCharacters new
 		  set: aSet;
 		  from: begin to: position - 1
+]
+
+{ #category : 'parsing - sets' }
+LinearRegexParser >> checkRanges: aNumber at: begin [
+
+	aNumber * 16 > options maximumMemory ifTrue: [
+		self signalLimit: 'The sets of characters in the pattern need too much memory' at: begin ]
 ]
 
 { #category : 'reading' }
@@ -138,6 +146,16 @@ LinearRegexParser >> isNameCharacter: aCharacter [
 ]
 
 { #category : 'reading' }
+LinearRegexParser >> lastNameEnd [
+	"Answer the last place in the pattern where `:]` stands, or 0. I look for it once: each `[:` would search the rest of the pattern again."
+
+	^ lastNameEnd ifNil: [
+			  lastNameEnd := (pattern size - 1 to: 1 by: -1)
+				                 detect: [ :index | (pattern at: index) = $: and: [ (pattern at: index + 1) = $] ] ]
+				                 ifNone: [ 0 ] ]
+]
+
+{ #category : 'reading' }
 LinearRegexParser >> next [
 
 	| character |
@@ -160,7 +178,7 @@ LinearRegexParser >> parse [
 	groupNames := OrderedCollection new.
 	depth := 0.
 	sets := IdentitySet new.
-	rangeCount := 0.
+	rangeCount := unitedRanges := 0.
 	tree := self parseAlternative.
 	self atEnd ifFalse: [ self signal: 'This parenthesis closes no group' at: position ].
 	^ tree
@@ -358,10 +376,9 @@ LinearRegexParser >> parseNamedSet [
 	"Read `[:alpha:]` or `[:^alpha:]`. Answer nil and stay if something else comes."
 
 	| begin end name isNegated set |
-	(self comesNext: '[:') ifFalse: [ ^ nil ].
+	((self comesNext: '[:') and: [ self lastNameEnd >= (position + 2) ]) ifFalse: [ ^ nil ].
 	begin := position.
 	end := pattern findString: ':]' startingAt: position + 2.
-	end = 0 ifTrue: [ ^ nil ].
 	name := pattern copyFrom: position + 2 to: end - 1.
 	isNegated := name beginsWith: '^'.
 	isNegated ifTrue: [ name := name allButFirst ].
@@ -493,7 +510,7 @@ LinearRegexParser >> parseSet [
 		isFirst not and: [ self peekFor: $] ] ] whileFalse: [
 			isFirst := false.
 			parts add: (self parseSetPartOf: begin) ].
-	set := self folded: (LinearRegexCharacterSet unionOf: parts).
+	set := self folded: (self unionOf: parts from: begin).
 	^ isNegated
 		  ifTrue: [ set negated ]
 		  ifFalse: [ set ]
@@ -665,4 +682,13 @@ LinearRegexParser >> signalRepeatedAt: begin [
 LinearRegexParser >> signalUnsupported: aString at: anInteger [
 
 	self signal: LinearRegexUnsupportedError reason: aString at: anInteger
+]
+
+{ #category : 'parsing - sets' }
+LinearRegexParser >> unionOf: someSets from: begin [
+	"A union can be small and still be much work: `[\pL\PL]` is one range, made of more than a thousand. So I count what I unite, too."
+
+	someSets asIdentitySet do: [ :each | unitedRanges := unitedRanges + (each ranges size // 2) ].
+	self checkRanges: unitedRanges at: begin.
+	^ LinearRegexCharacterSet unionOf: someSets
 ]

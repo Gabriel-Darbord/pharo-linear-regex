@@ -75,6 +75,12 @@ LinearRegexGroup >> parts [
 	^ { part }
 ]
 
+{ #category : 'compiling' }
+LinearRegexGroup >> simplifiedIn: aCompiler [
+
+	^ self copy part: (part simplifiedIn: aCompiler)
+]
+
 { #category : 'printing' }
 LinearRegexGroup >> title [
 

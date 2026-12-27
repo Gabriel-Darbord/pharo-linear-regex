@@ -31,15 +31,11 @@ LinearRegexRepetition >> choose: anInteger or: anotherInteger in: aCompiler [
 
 { #category : 'compiling' }
 LinearRegexRepetition >> compile: aNumber in: aCompiler before: anInteger [
-	"Add my part so many times, one after the other. A part without any instruction needs no more than one try."
+	"Add my part so many times, one after the other."
 
 	| first |
 	first := anInteger.
-	aNumber timesRepeat: [
-		| next |
-		next := first.
-		first := part compileIn: aCompiler before: next.
-		first = next ifTrue: [ ^ first ] ].
+	aNumber timesRepeat: [ first := part compileIn: aCompiler before: first ].
 	^ first
 ]
 
@@ -58,11 +54,7 @@ LinearRegexRepetition >> compileOptional: aNumber in: aCompiler before: anIntege
 
 	| first |
 	first := anInteger.
-	aNumber timesRepeat: [
-		| body |
-		body := part compileIn: aCompiler before: first.
-		body = first ifTrue: [ ^ first ].
-		first := self choose: body or: anInteger in: aCompiler ].
+	aNumber timesRepeat: [ first := self choose: (part compileIn: aCompiler before: first) or: anInteger in: aCompiler ].
 	^ first
 ]
 
@@ -171,6 +163,19 @@ LinearRegexRepetition >> part: aNode [
 LinearRegexRepetition >> parts [
 
 	^ { part }
+]
+
+{ #category : 'compiling' }
+LinearRegexRepetition >> simplifiedIn: aCompiler [
+
+	| simple |
+	maximum = 0 ifTrue: [
+			^ LinearRegexSequence new
+				  parts: #(  );
+				  from: start to: stop ].
+	simple := part simplifiedIn: aCompiler.
+	(simple isEmpty or: [ minimum = 1 and: [ maximum = 1 ] ]) ifTrue: [ ^ simple ].
+	^ self copy part: simple
 ]
 
 { #category : 'printing' }

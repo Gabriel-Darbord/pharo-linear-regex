@@ -2,7 +2,8 @@
 
 ## What a pattern of a stranger can cost
 
-- **Time.** A character of the text is read a fixed number of times. Most often, reading it is one look into a table. The worst that a pattern can do is to need a new entry of the table for each character. Then the time for a character grows with the size of the pattern, which has a limit.
+- **Time to read the pattern.** It grows about in line with the size of the pattern. A repetition such as `{1000}` copies its part, but the part is made as simple as it can be before that. So a long list of alternatives in it is worked out once. What is too large is refused, also before any text is read.
+- **Time to read the text.** A character of the text is read a fixed number of times. Most often, reading it is one look into a table. The worst that a pattern can do is to need a new entry of the table for each character. Then the time for a character grows with the size of the pattern, which has a limit.
 - **Memory.** The tables have a limit. When they are full, the engine forgets them and begins again. A pattern with thousands of groups also needs large tables for the walk that finds the groups. When these are full, the engine works out each step again, and does not keep it.
 
 ```smalltalk
@@ -30,6 +31,8 @@ A pattern over a limit signals a `LinearRegexLimitError` before any text is read
 ```smalltalk
 LinearRegex on: 'a{500}' options: (LinearRegexOptions new maximumInstructions: 100). "LinearRegexLimitError: The pattern needs more than 100 instructions, at 1 in the pattern a{500}"
 ```
+
+Sets that are joined count for `maximumMemory:` too. `\pL|\pM` and `[\pL\pM]` join two sets, and each has hundreds of ranges of characters. A few of them are no problem. A pattern that joins hundreds of such large sets is refused, although its program would be small.
 
 If many users give you patterns, lower `maximumInstructions:` and `maximumMemory:`. The time and the memory for one match grow at most with the product of the first one and the length of the text: for each character, the engine looks at each instruction a few times at most.
 

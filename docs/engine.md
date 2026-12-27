@@ -5,11 +5,12 @@ The references for this engine are the articles of Russ Cox about [regular expre
 ## From a pattern to a match
 
 1. `LinearRegexParser` reads the pattern into a tree of `LinearRegexNode`.
-2. `LinearRegexCompiler` makes a list of small instructions of it, a `LinearRegexProgram`: read one of these characters, go one of two ways, remember this place, match.
-3. `LinearRegexAlphabet` puts the characters that the pattern cannot tell apart into one class. `[a-z]+\d` has three classes. So the tables stay narrow, for Unicode too.
-4. `LinearRegexForwardAutomaton` reads the text forward. Its state is the list of all instructions where a match could be now, the preferred one first. It makes a state when a text needs it, and keeps it in a table. The next time, the same step is one look into the table. This finds where the match ends.
-5. `LinearRegexBackwardAutomaton` reads from there backward, and finds where the match begins.
-6. If you ask for groups, one more walk goes from the beginning to the end. At each place where the pattern can go two ways, the state of the backward automaton says at once which one leads to the match. So the walk never goes back.
+2. The tree is made simpler. Alternatives that are one character each become one set, and parts that match nothing but the empty text go away. This happens once, before a repetition copies its part.
+3. `LinearRegexCompiler` makes a list of small instructions of it, a `LinearRegexProgram`: read one of these characters, go one of two ways, remember this place, match.
+4. `LinearRegexAlphabet` puts the characters that the pattern cannot tell apart into one class. `[a-z]+\d` has three classes. So the tables stay narrow, for Unicode too. `LinearRegexPartition` finds the classes. It joins the sets in pairs, then the pairs, and so on. So many sets with many ranges stay quick to read.
+5. `LinearRegexForwardAutomaton` reads the text forward. Its state is the list of all instructions where a match could be now, the preferred one first. It makes a state when a text needs it, and keeps it in a table. The next time, the same step is one look into the table. This finds where the match ends.
+6. `LinearRegexBackwardAutomaton` reads from there backward, and finds where the match begins.
+7. If you ask for groups, one more walk goes from the beginning to the end. At each place where the pattern can go two ways, the state of the backward automaton says at once which one leads to the match. So the walk never goes back.
 
 So one search reads each character three times at most, or two times without groups. When the tables are full, they are made again.
 
