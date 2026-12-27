@@ -1,0 +1,4 @@
+* text=auto eol=lf
+data/** -text linguist-vendored
+src/LinearRegex/LinearRegexUnicodeData.class.st linguist-generated
+src/LinearRegex-Tests-Rust/** linguist-generated

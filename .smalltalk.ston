@@ -1,0 +1,15 @@
+SmalltalkCISpec {
+	#loading : [
+		SCIMetacelloLoadSpec {
+			#baseline : 'LinearRegex',
+			#directory : 'src',
+			#load : [ 'Tests', 'Comparison' ],
+			#onConflict : #useIncoming,
+			#onUpgrade : #useIncoming,
+			#platforms : [ #pharo ]
+		}
+	],
+	#testing : {
+		#packages : [ 'LinearRegex-Tests', 'LinearRegex-Tests-Rust' ]
+	}
+}
