@@ -10,6 +10,8 @@ tree := (LinearRegexParser on: 'a+b') parse.
 First I ask the tree for a simpler one that does the same. A repetition such as `{1000}` compiles its part a thousand times, so all work that can be done once is done there, and every node that is left adds an instruction.
 
 I refuse a pattern that needs more instructions than the options allow. Numbers in a pattern multiply: `(?:a{30}){30}` needs 900 instructions.
+
+A LinearRegex asks me for a second program when it is first asked whether a whole text matches. That program has one instruction more. My `reserve` keeps this one free in the first program, so both are refused or none, and a pattern that was accepted gives no error later.
 "
 Class {
 	#name : 'LinearRegexCompiler',
@@ -21,7 +23,8 @@ Class {
 		'nexts',
 		'others',
 		'arguments',
-		'unitedRanges'
+		'unitedRanges',
+		'reserve'
 	],
 	#category : 'LinearRegex-Programs',
 	#package : 'LinearRegex',
@@ -70,7 +73,7 @@ LinearRegexCompiler >> addKind: aSymbol next: anInteger other: anotherInteger ar
 { #category : 'private' }
 LinearRegexCompiler >> addKind: aSymbol next: anInteger other: anotherInteger argument: anObject for: aNode [
 
-	kinds size >= options maximumInstructions ifTrue: [
+	kinds size + reserve >= options maximumInstructions ifTrue: [
 			LinearRegexLimitError new
 				pattern: pattern
 				position: aNode start
@@ -128,8 +131,9 @@ LinearRegexCompiler >> checkMemory: aSize [
 
 { #category : 'compiling' }
 LinearRegexCompiler >> compile: aNode [
-	"Answer the program that matches the node at any end."
+	"Answer the program that matches the node at any end. It keeps one instruction free, the one that compileWhole: adds."
 
+	reserve := 1.
 	^ self programFrom: { (self compile: aNode before: (self addMatch: 1)) }
 ]
 
@@ -150,9 +154,15 @@ LinearRegexCompiler >> compileAll: someRegexes [
 
 { #category : 'compiling' }
 LinearRegexCompiler >> compileWhole: aNode [
-	"Answer the program that matches the node only if it ends with the text."
+	"Answer the program that matches the node only if it ends with the text. It has room for each node that compile: accepts."
 
-	^ self programFrom: { (self compile: aNode before: (self addCondition: #endOfText before: (self addMatch: 1) for: aNode)) }
+	| end |
+	end := self
+		       addKind: #condition
+		       next: (self addMatch: 1)
+		       other: 0
+		       argument: #endOfText.
+	^ self programFrom: { (self compile: aNode before: end) }
 ]
 
 { #category : 'adding' }
@@ -198,7 +208,7 @@ LinearRegexCompiler >> setPattern: aString options: someOptions [
 	nexts := OrderedCollection new.
 	others := OrderedCollection new.
 	arguments := OrderedCollection new.
-	unitedRanges := 0
+	unitedRanges := reserve := 0
 ]
 
 { #category : 'accessing' }

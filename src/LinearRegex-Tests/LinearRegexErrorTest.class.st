@@ -42,6 +42,34 @@ LinearRegexErrorTest >> testDamagedPatterns [
 	self assert: refused < 5000
 ]
 
+{ #category : 'tests - limits' }
+LinearRegexErrorTest >> testLimitsAreCheckedBeforeAnyText [
+	"A pattern that was accepted never signals an error for a limit when it meets a text. Small limits make many patterns stop just below them."
+
+	| maker refused accepted |
+	maker := LinearRegexCaseMaker seed: 23.
+	refused := accepted := 0.
+	3000 timesRepeat: [
+			| options text regex |
+			options := LinearRegexOptions new
+				           maximumInstructions: (maker nextInteger: 30);
+				           maximumMemory: (maker nextInteger: 3000);
+				           yourself.
+			text := maker nextText.
+			regex := [ LinearRegex on: maker nextPattern options: options ]
+				         on: LinearRegexSyntaxError
+				         do: [ :error |
+						         error class = LinearRegexLimitError ifTrue: [ refused := refused + 1 ].
+						         nil ].
+			regex ifNotNil: [
+					accepted := accepted + 1.
+					self assert: (regex matches: text) equals: (regex wholeMatchIn: text) isNotNil.
+					self assert: (regex matchesStream: text readStream) equals: (regex matches: text).
+					self assert: (regex search: text) equals: (regex allMatchesIn: text) isNotEmpty ] ].
+	self assert: refused > 500.
+	self assert: accepted > 500
+]
+
 { #category : 'tests' }
 LinearRegexErrorTest >> testMessage [
 
@@ -63,6 +91,20 @@ LinearRegexErrorTest >> testMistakes [
 	#( '(a' 1 'a)' 2 '[a' 1 'x(a|b' 2 '*a' 1 'a**' 3 'a{2}{3}' 5 '\' 1 'a\q' 2 '[z-a]' 2 'b\p{Nope}' 2 '\p{L' 1 '\x' 1 '\xg1' 1 '\x{110000}'
 	   1 '(?<n' 4 '(?z)a' 3 '(?i' 1 '(?i-)a' 5 'a{1001}' 2 'a{3,2}' 2 '[[:nope:]]' 2 ) pairsDo: [ :pattern :position |
 		self assert: pattern signals: LinearRegexSyntaxError at: position ]
+]
+
+{ #category : 'tests - limits' }
+LinearRegexErrorTest >> testPatternAtTheLimitOfInstructions [
+	"Whether the whole text matches takes one instruction more than a search. So a pattern that is read must leave room for it."
+
+	| options regex |
+	options := LinearRegexOptions new maximumInstructions: 100.
+	regex := LinearRegex on: 'a{98}' options: options.
+	self assert: (regex matches: (String new: 98 withAll: $a)).
+	self deny: (regex matches: 'aaa').
+	self should: [ LinearRegex on: 'a{99}' options: options ] raise: LinearRegexLimitError.
+	options maximumInstructions: 1.
+	self assert: ((LinearRegex on: '' options: options) matches: '')
 ]
 
 { #category : 'tests - limits' }
@@ -119,7 +161,7 @@ LinearRegexErrorTest >> testTemplates [
 { #category : 'tests - limits' }
 LinearRegexErrorTest >> testTooManyInstructions [
 
-	self assert: '(?:[ab][cd][ef][gh][ij][kl][mn][op][qr][st][uv]){1000}' signals: LinearRegexLimitError at: 44.
+	self assert: '(?:[ab][cd][ef][gh][ij][kl][mn][op][qr][st][uv]){1000}' signals: LinearRegexLimitError at: 4.
 	self should: [ LinearRegex on: 'a{100}' options: (LinearRegexOptions new maximumInstructions: 50) ] raise: LinearRegexLimitError
 ]
 

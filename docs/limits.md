@@ -36,6 +36,8 @@ Sets that are joined count for `maximumMemory:` too. `\pL|\pM` and `[\pL\pM]` jo
 
 If many users give you patterns, lower `maximumInstructions:` and `maximumMemory:`. The time and the memory for one match grow at most with the product of the first one and the length of the text: for each character, the engine looks at each instruction a few times at most.
 
+A pattern that was accepted gives no such error later. `matches:` needs a program with one instruction more than `search:`, so room for it is kept when the pattern is read.
+
 The patterns of a `LinearRegexSet` share one limit of instructions.
 
 There is no limit for the text, and none for the number of matches. `split:` and `matchesIn:` make an object for each match. Use `matchesIn:do:` and leave the block when you have enough.
